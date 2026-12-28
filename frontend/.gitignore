@@ -1,0 +1,18 @@
+# Local
+.DS_Store
+.env
+*.local
+*.log*
+
+# Build output
+node_modules
+dist/
+coverage/
+.tanstack/
+.vercel
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
