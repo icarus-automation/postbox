@@ -1,8 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { json, mockApi } from '@/test/api-mock'
-import { ADMITTED, CATEGORIES, POST, postPage, postSummary, TAGS } from '@/test/fixtures'
+import type { MemberRole } from '@/features/auth/admission'
+import { deferred, json, mockApi, type RecordedRequest } from '@/test/api-mock'
+import {
+  ADMITTED,
+  admittedAs,
+  CATEGORIES,
+  POST,
+  postPage,
+  postSummary,
+  TAGS,
+} from '@/test/fixtures'
 import { renderApp } from '@/test/render-app'
+import { draftKey } from './post-draft-storage'
 
 let api: ReturnType<typeof mockApi>
 
@@ -177,6 +187,116 @@ describe('the table', () => {
     const { currentUrl } = renderApp('/blog?status=draft&page=9')
     await screen.findByRole('table', { name: 'Posts' })
     expect(currentUrl()).toBe('/blog?status=draft&page=2')
+  })
+})
+
+describe('deleting a post', () => {
+  const OTHER = postSummary({ id: 'post-2', title: 'Opening hours' })
+  const KEY = draftKey('org-1', 'user-1', 'post-1')
+  const menu = (title = 'Choosing a POS') =>
+    screen.getByRole('button', { name: `Actions for ${title}` })
+
+  /** Opens the row's menu, picks Delete, and returns the question it asks. */
+  async function ask({ user }: Pick<ReturnType<typeof renderApp>, 'user'>) {
+    await user.click(menu())
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    return screen.findByRole('dialog', { name: 'Delete “Choosing a POS”?' })
+  }
+
+  beforeEach(() => {
+    api.on('GET /blog/posts', postPage([postSummary(), OTHER]))
+    api.on('DELETE /blog/posts/post-1', () => {
+      api.on('GET /blog/posts', postPage([OTHER]))
+      return new Response(null, { status: 204 })
+    })
+  })
+
+  it('asks first, then deletes it and reads the list again', async () => {
+    localStorage.setItem(KEY, '{}')
+    const app = await open('/blog?status=draft')
+    const dialog = await ask(app)
+    expect(dialog).toHaveTextContent('This cannot be undone.')
+    expect(dialog).not.toHaveTextContent('your site')
+    expect(api.to('DELETE /blog/posts/post-1')).toHaveLength(0)
+
+    await app.user.click(within(dialog).getByRole('button', { name: 'Delete post' }))
+    await waitFor(() => expect(screen.queryByText('Choosing a POS')).not.toBeInTheDocument())
+    expect(await screen.findByText('Deleted Choosing a POS')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Opening hours' })).toBeInTheDocument()
+    expect(api.to('DELETE /blog/posts/post-1')).toHaveLength(1)
+    expect(api.to('GET /blog/posts')).toHaveLength(2)
+    expect(app.currentUrl()).toBe('/blog?status=draft')
+    expect(localStorage.getItem(KEY)).toBeNull()
+    // The row had the focus, and it is gone.
+    await waitFor(() => expect(screen.getByRole('link', { name: 'New post' })).toHaveFocus())
+  })
+
+  it('deletes nothing when the person cancels', async () => {
+    const app = await open()
+    const dialog = await ask(app)
+    await app.user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.to('DELETE /blog/posts/post-1')).toHaveLength(0)
+    await waitFor(() => expect(menu()).toHaveFocus())
+  })
+
+  it('says that a published post comes off the site', async () => {
+    api.on('GET /blog/posts', postPage([postSummary({ status: 'published' })]))
+    const dialog = await ask(await open())
+    expect(dialog).toHaveTextContent('It comes off your site, and links to it stop working.')
+    expect(dialog).toHaveTextContent('This cannot be undone.')
+  })
+
+  it('stays open while it deletes, and says why when it could not', async () => {
+    const reply = deferred<Response>()
+    api.on('DELETE /blog/posts/post-1', () => reply.promise)
+    const app = await open()
+    const dialog = await ask(app)
+    await app.user.click(within(dialog).getByRole('button', { name: 'Delete post' }))
+    await app.user.keyboard('{Escape}')
+    expect(dialog).toBeInTheDocument()
+
+    reply.resolve(json({ message: 'The database is resting' }, 500))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('The database is resting')
+    await app.user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'Choosing a POS' })).toBeInTheDocument()
+  })
+
+  it('goes back a page when it empties the last one, and never says there are no posts', async () => {
+    const first = deferred<Response>()
+    api.on('GET /blog/posts', postPage(undefined, { total: 21, page: 2, lastPage: 2 }))
+    api.on('DELETE /blog/posts/post-1', () => {
+      api.on('GET /blog/posts', ({ search }: RecordedRequest) =>
+        search.get('page') === '1'
+          ? first.promise
+          : json(postPage([], { total: 20, page: 2, lastPage: 1 })),
+      )
+      return new Response(null, { status: 204 })
+    })
+    const app = await open('/blog?page=2')
+    const dialog = await ask(app)
+    await app.user.click(within(dialog).getByRole('button', { name: 'Delete post' }))
+
+    await waitFor(() => expect(app.currentUrl()).toBe('/blog'))
+    expect(await screen.findByRole('table', { name: 'Posts, loading' })).toBeInTheDocument()
+    expect(screen.queryByText('No posts yet')).not.toBeInTheDocument()
+    first.resolve(json(postPage([OTHER], { total: 20 })))
+    expect(await screen.findByRole('link', { name: 'Opening hours' })).toBeInTheDocument()
+  })
+
+  it.each(['owner', 'admin', 'member'] as const)('is there for an %s', async (role) => {
+    api.on('GET /workspaces/admission', admittedAs(role))
+    await open()
+    expect(menu()).toBeInTheDocument()
+  })
+
+  it('is not there for a role the API would refuse', async () => {
+    api.on('GET /workspaces/admission', admittedAs('viewer' as MemberRole))
+    await open()
+    expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument()
   })
 })
 

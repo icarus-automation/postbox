@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 
 import { ApiKeysModule } from '../api-keys/api-keys.module';
 import { IntegrationModule } from '../integration/integration.module';
-import { LeadFieldsController } from './lead-fields.controller';
-import { LeadFieldsService } from './lead-fields.service';
+import { LeadFieldsController } from './fields/lead-fields.controller';
+import { LeadFieldsService } from './fields/lead-fields.service';
 import { LeadsController } from './leads.controller';
 import { LeadsService } from './leads.service';
 import { PublicLeadsController } from './public-leads.controller';

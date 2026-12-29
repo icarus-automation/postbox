@@ -3,7 +3,7 @@ import { mock, mockReset } from 'jest-mock-extended';
 
 import { ApiKeyGuard } from '../../api-keys/guards/api-key.guard';
 import type { ApiKeyRequest } from '../../api-keys/types/api-keys.types';
-import type { IntegrationKeyService } from '../../integration/integration-key.service';
+import type { IntegrationKeyService } from '../../integration/key/integration-key.service';
 import { LeadIntakeGuard } from './lead-intake.guard';
 
 function contextFor(headers: Record<string, string>) {

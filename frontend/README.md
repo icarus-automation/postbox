@@ -61,7 +61,7 @@ A post is a list of blocks, and each text block has a TipTap editor of its own.
 - `src/features/blog/prose.ts` puts every document in one shape. The API and TipTap write links
   differently, and a link that skips this step is lost on the next save.
 - Unsaved writing is kept in `localStorage`, by workspace, person and post. The editor offers it
-  the next time the post opens, and a save clears it.
+  the next time the post opens. Saving or deleting the post clears it.
 
 ### Images and the storage bucket
 

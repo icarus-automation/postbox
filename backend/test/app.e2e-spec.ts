@@ -1,12 +1,15 @@
+import { createHmac } from 'node:crypto';
+
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { FieldType } from '@prisma/client';
+import { FieldType, Prisma } from '@prisma/client';
 import { AuthService } from '@thallesp/nestjs-better-auth';
 import request from 'supertest';
 import { App } from 'supertest/types';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/core/database/prisma.service';
+import { auth } from '../src/modules/auth/auth';
 import { utilityBillingBlocks } from './utility-billing.fixture';
 
 const leadFields = [
@@ -77,6 +80,9 @@ describe('Application authentication (e2e)', () => {
   const postFindMany = jest.fn();
   const postFindFirst = jest.fn();
   const postCreate = jest.fn();
+  const postDelete = jest.fn();
+  const organizationFindUnique = jest.fn();
+  const blogAccessFindUnique = jest.fn();
   const categoryFindMany = jest.fn();
   const tagFindMany = jest.fn();
 
@@ -103,7 +109,10 @@ describe('Application authentication (e2e)', () => {
           findMany: postFindMany,
           findFirst: postFindFirst,
           create: postCreate,
+          delete: postDelete,
         },
+        organization: { findUnique: organizationFindUnique },
+        blogAccess: { findUnique: blogAccessFindUnique },
         category: { findMany: categoryFindMany },
         tag: { findMany: tagFindMany },
       })
@@ -159,6 +168,11 @@ describe('Application authentication (e2e)', () => {
     postFindFirst.mockReset();
     postFindFirst.mockResolvedValue(null);
     postCreate.mockReset();
+    postDelete.mockReset();
+    organizationFindUnique.mockReset();
+    organizationFindUnique.mockResolvedValue({ slug: 'acme' });
+    blogAccessFindUnique.mockReset();
+    blogAccessFindUnique.mockResolvedValue(null);
     categoryFindMany.mockReset();
     categoryFindMany.mockResolvedValue([]);
     tagFindMany.mockReset();
@@ -876,6 +890,160 @@ describe('Application authentication (e2e)', () => {
         .set('x-api-key', 'cms_valid')
         .expect(200)
         .expect([{ id: 'category-1', name: 'News', slug: 'news', postCount: 4 }]);
+    });
+  });
+
+  describe('deleting a post', () => {
+    const HOOK = { url: 'https://hooks.example/cms', secret: 'sekret' };
+    const publishedAt = new Date('2026-09-24T08:00:00.000Z');
+    const site = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
+
+    const storedPost = (rest: Record<string, unknown> = {}) => ({
+      id: 'post-1',
+      organizationId: 'organization-a',
+      title: 'Spring openings',
+      slug: 'spring-openings',
+      hasCustomSlug: false,
+      excerpt: 'Roles we are hiring for.',
+      metaTitle: '',
+      metaDescription: '',
+      ogImage: null,
+      coverImage: null,
+      category: { id: 'category-1', name: 'News', slug: 'news' },
+      tags: [{ tag: { id: 'tag-1', name: 'Hiring', slug: 'hiring' } }],
+      status: 'draft',
+      publishedAt: null,
+      blocks: [{ id: 'block-1', kind: 'divider' }],
+      createdAt: publishedAt,
+      updatedAt: publishedAt,
+      ...rest,
+    });
+
+    // The session guard asks Better Auth itself who is calling, and in what role.
+    function signInAs(role: string, organizationId = 'organization-a'): void {
+      jest.spyOn(auth.api, 'getSession').mockResolvedValue({
+        user: { id: 'user-a' },
+        session: { id: 'session-a', activeOrganizationId: organizationId },
+      } as never);
+      jest.spyOn(auth.api, 'getActiveMemberRole').mockResolvedValue({ role } as never);
+    }
+
+    const deletePost = (id = 'post-1') =>
+      request(app.getHttpServer()).delete(`/api/v1/blog/posts/${id}`);
+
+    // The webhook goes out after the response.
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+    beforeEach(() => {
+      // Holds post-1 for organization-a and no other post.
+      postFindFirst.mockImplementation(
+        ({ where }: { where: { id: string; organizationId: string } }) =>
+          Promise.resolve(
+            where.id === 'post-1' && where.organizationId === 'organization-a'
+              ? storedPost()
+              : null,
+          ),
+      );
+      blogAccessFindUnique.mockResolvedValue({ webhookUrl: HOOK.url, webhookSecret: HOOK.secret });
+      site.mockReset();
+      site.mockImplementation(() => Promise.resolve(new Response(null, { status: 200 })));
+      jest.spyOn(globalThis, 'fetch').mockImplementation(site);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it.each(['owner', 'admin', 'member'])('lets an %s delete a draft', async (role) => {
+      signInAs(role);
+
+      const response = await deletePost().expect(204);
+      await settle();
+
+      expect(response.text).toBe('');
+      expect(postDelete).toHaveBeenCalledWith({ where: { id: 'post-1' } });
+      expect(site).not.toHaveBeenCalled();
+    });
+
+    it('sends post.unpublished when the post was published', async () => {
+      signInAs('owner');
+      postFindFirst.mockResolvedValue(storedPost({ status: 'published', publishedAt }));
+
+      await deletePost().expect(204);
+      await settle();
+
+      expect(postDelete).toHaveBeenCalledTimes(1);
+      expect(site).toHaveBeenCalledTimes(1);
+      const [url, init] = site.mock.calls[0] ?? [];
+      const body = init?.body as string;
+      expect(url).toBe(HOOK.url);
+      expect(init?.headers).toMatchObject({
+        'X-Blog-Signature': `sha256=${createHmac('sha256', HOOK.secret).update(body).digest('hex')}`,
+      });
+      expect(JSON.parse(body)).toEqual({
+        type: 'post.unpublished',
+        organizationSlug: 'acme',
+        post: {
+          status: 'draft',
+          title: 'Spring openings',
+          slug: 'spring-openings',
+          excerpt: 'Roles we are hiring for.',
+          metaTitle: '',
+          metaDescription: '',
+          ogImage: null,
+          coverImage: null,
+          category: { name: 'News', slug: 'news' },
+          tags: [{ name: 'Hiring', slug: 'hiring' }],
+          publishedAt: null,
+          blocks: [{ kind: 'divider' }],
+          html: '<hr class="pb-divider" />',
+        },
+      });
+    });
+
+    it('answers 404 for a missing post and for one in another organization', async () => {
+      signInAs('owner');
+      const missing = await deletePost('post-9').expect(404);
+      expect(missing.body).toMatchObject({ statusCode: 404, message: 'Post not found' });
+
+      signInAs('owner', 'organization-b');
+      const foreign = await deletePost().expect(404);
+      expect(foreign.body).toMatchObject({ statusCode: 404, message: 'Post not found' });
+      await settle();
+
+      expect(postDelete).not.toHaveBeenCalled();
+      expect(site).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 when someone else deleted it a moment before', async () => {
+      signInAs('owner');
+      postFindFirst.mockResolvedValue(storedPost({ status: 'published', publishedAt }));
+      postDelete.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('No record was found for a delete.', {
+          code: 'P2025',
+          clientVersion: 'test',
+        }),
+      );
+
+      await deletePost().expect(404);
+      await settle();
+
+      expect(site).not.toHaveBeenCalled();
+    });
+
+    it('refuses a role that cannot publish, and a caller with no session', async () => {
+      signInAs('viewer');
+      await deletePost().expect(403);
+      await request(app.getHttpServer()).post('/api/v1/blog/posts/post-1/publish').expect(403);
+
+      jest.spyOn(auth.api, 'getSession').mockResolvedValue(null);
+      acceptApiKey();
+      await deletePost().expect(401);
+      await deletePost().set('x-api-key', 'cms_valid').expect(401);
+      await deletePost().set('x-integration-key', INTEGRATION_KEY).expect(401);
+
+      expect(postFindFirst).not.toHaveBeenCalled();
+      expect(postDelete).not.toHaveBeenCalled();
     });
   });
 

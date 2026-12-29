@@ -2,14 +2,14 @@
 
 ## 1. Push and let CI publish to GHCR
 
-Push the release to `main`. GitHub Actions publishes both:
+Push the release to `main`. When the push changes `backend/`, GitHub Actions publishes both:
 
 ```text
-ghcr.io/icarus-automation/cms-api:latest
-ghcr.io/icarus-automation/cms-api:sha-<12-character-commit>
+ghcr.io/icarus-automation/postbox-api:latest
+ghcr.io/icarus-automation/postbox-api:sha-<12-character-commit>
 ```
 
-Wait for **Actions → Publish container image** to pass. Production uses `latest`; the immutable
+Wait for **Actions → Deploy API** to pass. Production uses `latest`; the immutable
 SHA tag remains available for rollback.
 
 ## 2. Cloudflare DNS
@@ -29,7 +29,7 @@ In Termius:
 ```bash
 mkdir -p ~/docker-apps/postbox/prod
 cd ~/docker-apps/postbox/prod
-nano compose.yaml   # paste compose.yaml from this repo
+nano compose.yaml   # paste backend/compose.yaml from the postbox repo
 nano .env           # paste .env from this repo
 chmod 600 .env
 ```
@@ -65,6 +65,9 @@ docker login ghcr.io
 Use your GitHub username and the token as the password.
 
 ## 5. Start it
+
+An install made before the image was renamed still points at `cms-api`. Before `docker compose pull`,
+change both `image:` lines in its `compose.yaml` to `ghcr.io/icarus-automation/postbox-api:latest`.
 
 ```bash
 cd ~/docker-apps/postbox/prod

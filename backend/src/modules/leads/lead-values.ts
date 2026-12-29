@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { FieldType, LeadChannel } from '@prisma/client';
 import { isISO8601, isURL } from 'class-validator';
 
-import { LEAD_WHY_KEY } from './lead-system-fields';
+import { LEAD_WHY_KEY } from './fields/lead-system-fields';
 import type { LeadField, LeadFieldValue } from './types/leads.types';
 
 const TEXT_MAX_LENGTH = 500;

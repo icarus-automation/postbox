@@ -6,8 +6,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { readIntegrationKey } from '../../integration/integration-key';
-import { IntegrationKeyService } from '../../integration/integration-key.service';
+import { readIntegrationKey } from '../../integration/key/integration-key';
+import { IntegrationKeyService } from '../../integration/key/integration-key.service';
 import type { SessionOrApiKeyRequest } from '../types/api-keys.types';
 import { API_KEY_HEADER, ApiKeyGuard } from './api-key.guard';
 

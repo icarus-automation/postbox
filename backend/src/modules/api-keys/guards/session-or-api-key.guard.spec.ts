@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { mock, mockReset } from 'jest-mock-extended';
 
-import type { IntegrationKeyService } from '../../integration/integration-key.service';
+import type { IntegrationKeyService } from '../../integration/key/integration-key.service';
 import type { OrganizationSession } from '../../auth/types/auth.types';
 import type { SessionOrApiKeyRequest } from '../types/api-keys.types';
 import { ApiKeyGuard } from './api-key.guard';

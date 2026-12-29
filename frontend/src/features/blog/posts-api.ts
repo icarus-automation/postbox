@@ -23,9 +23,14 @@ export function postsPageQuery(filter: PostsFilter) {
   })
 }
 
-/** Drops the lists after a save. The editor shows none, and the next one to open reads again. */
+/** Drops the lists after a change. The editor shows none, and the next one to open reads again. */
 export function forgetPostLists(queryClient: QueryClient): void {
   queryClient.removeQueries({ queryKey: LISTS_KEY })
+}
+
+/** Reads the list on screen again after a delete. The others read again when they open. */
+export function refreshPostLists(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: LISTS_KEY })
 }
 
 export function postQuery(id: string) {
@@ -55,4 +60,9 @@ export async function publishPost(id: string): Promise<EditorPost> {
 
 export async function unpublishPost(id: string): Promise<EditorPost> {
   return readPost(await api<EditorPost>(`${postPath(id)}/unpublish`, { method: 'POST', body: {} }))
+}
+
+/** Deletes the post for good, and takes it off the site if it was there. */
+export async function deletePost(id: string): Promise<void> {
+  await api(postPath(id), { method: 'DELETE' })
 }

@@ -10,7 +10,7 @@ import { errorMessage, hasStatus } from '@/lib/api'
 import { blankPost } from '../post-document'
 import { NEW_POST_ID } from '../posts'
 import { postQuery } from '../posts-api'
-import { PostForm } from './post-form'
+import { PostForm, type PostFormProps } from './post-form'
 
 const route = getRouteApi('/_app/blog/$id')
 
@@ -40,25 +40,39 @@ export function PostEditor() {
     })
   }
 
+  /** The post is gone, so its address goes from the history and unsaved changes do not matter. */
+  function returnToList(): Promise<void> {
+    return navigate({ to: '/blog', search, replace: true, ignoreBlocker: true })
+  }
+
   return (
     <Page>
       {/* Carries the list's filters and page, so it returns to the same list. */}
       <BackLink to="/blog" search={search}>
         Back to blog
       </BackLink>
-      <PostLoader key={session.count} id={id} onCreated={moveToOwnAddress} />
+      <PostLoader
+        key={session.count}
+        id={id}
+        onCreated={moveToOwnAddress}
+        onDeleted={returnToList}
+      />
     </Page>
   )
 }
 
-function PostLoader({ id, onCreated }: { id: string; onCreated: (id: string) => void }) {
+interface PostLoaderProps extends Omit<PostFormProps, 'initial'> {
+  id: string
+}
+
+function PostLoader({ id, ...handlers }: PostLoaderProps) {
   const [initial, setInitial] = useState(() => (id === NEW_POST_ID ? blankPost() : null))
   // Reads once to open the editor. A later read would have nowhere to go but over someone's
   // writing, and one from an earlier visit may be out of date.
   const read = useQuery({ ...postQuery(id), enabled: initial === null, refetchOnMount: 'always' })
   if (!initial && read.isFetchedAfterMount && read.data && !read.isError) setInitial(read.data)
 
-  if (initial) return <PostForm initial={initial} onCreated={onCreated} />
+  if (initial) return <PostForm initial={initial} {...handlers} />
 
   if (hasStatus(read.error, 404)) {
     return (

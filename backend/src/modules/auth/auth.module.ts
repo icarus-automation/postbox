@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AuthModule as BetterAuthModule } from '@thallesp/nestjs-better-auth';
 
-import { OBJECT_STORAGE } from '../blog/object-storage';
-import { R2ObjectStorage } from '../blog/r2-object-storage';
+import { OBJECT_STORAGE } from '../blog/media/object-storage';
+import { R2ObjectStorage } from '../blog/media/r2-object-storage';
 import { auth } from './auth';
-import { SetPasswordController } from './set-password.controller';
-import { WorkspaceController } from './workspace.controller';
+import { SetPasswordController } from './workspace/set-password.controller';
+import { WorkspaceController } from './workspace/workspace.controller';
 
 @Module({
   imports: [

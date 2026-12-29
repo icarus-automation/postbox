@@ -10,8 +10,8 @@ import {
   ApiKeyGuard,
 } from '../../api-keys/guards/api-key.guard';
 import type { ApiKeyRequest } from '../../api-keys/types/api-keys.types';
-import { readIntegrationKey } from '../../integration/integration-key';
-import { IntegrationKeyService } from '../../integration/integration-key.service';
+import { readIntegrationKey } from '../../integration/key/integration-key';
+import { IntegrationKeyService } from '../../integration/key/integration-key.service';
 
 // Who may file a lead: an admin API key, as before, or an integration key. A request
 // that sends an admin key is judged on it alone, so a bad one is never rescued by

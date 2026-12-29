@@ -4,7 +4,7 @@ import { LeadChannel } from '@prisma/client';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 
 import { CurrentOrganizationId } from '../api-keys/decorators/current-organization-id.decorator';
-import { IntegrationKeyGuard } from '../integration/integration-key.guard';
+import { IntegrationKeyGuard } from '../integration/key/integration-key.guard';
 import { CreateLeadDTO } from './dto/create-lead.dto';
 import { LeadsService } from './leads.service';
 

@@ -1,9 +1,9 @@
-import { renderBlocksHtml } from '../blog/document/post-body';
+import { renderBlocksHtml } from '../blog/posts/document/post-body';
 import type {
   HttpUrl,
   PublicBlock,
   SanitizedHtml,
-} from '../blog/document/blog.types';
+} from '../blog/posts/document/blog.types';
 import { renderIntegrationGuide } from './integration-guide';
 
 const API = 'https://postbox-api.example.com/api/v1';

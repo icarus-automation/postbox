@@ -2,20 +2,20 @@ import { Module } from '@nestjs/common';
 
 import { ApiKeysModule } from '../api-keys/api-keys.module';
 import { IntegrationModule } from '../integration/integration.module';
-import { BlogAccessController } from './blog-access.controller';
-import { BlogAccessService } from './blog-access.service';
-import { BlogWebhook } from './blog-webhook.service';
-import { CategoriesController } from './categories.controller';
-import { CategoriesService } from './categories.service';
-import { MediaController } from './media.controller';
-import { MediaService } from './media.service';
-import { OBJECT_STORAGE } from './object-storage';
-import { PostsController } from './posts.controller';
-import { PostsService } from './posts.service';
-import { PublicBlogController } from './public-blog.controller';
-import { R2ObjectStorage } from './r2-object-storage';
-import { TagsController } from './tags.controller';
-import { TagsService } from './tags.service';
+import { BlogAccessController } from './webhooks/blog-access.controller';
+import { BlogAccessService } from './webhooks/blog-access.service';
+import { BlogWebhook } from './webhooks/blog-webhook.service';
+import { CategoriesController } from './categories/categories.controller';
+import { CategoriesService } from './categories/categories.service';
+import { MediaController } from './media/media.controller';
+import { MediaService } from './media/media.service';
+import { OBJECT_STORAGE } from './media/object-storage';
+import { PostsController } from './posts/posts.controller';
+import { PostsService } from './posts/posts.service';
+import { PublicBlogController } from './public/public-blog.controller';
+import { R2ObjectStorage } from './media/r2-object-storage';
+import { TagsController } from './categories/tags.controller';
+import { TagsService } from './categories/tags.service';
 
 @Module({
   imports: [ApiKeysModule, IntegrationModule],

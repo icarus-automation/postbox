@@ -76,6 +76,9 @@ export function isEditor(role: MemberRole): boolean {
   return role === 'owner' || role === 'admin'
 }
 
+/** The API checks the same roles, which are the ones that can publish. */
+const POST_DELETERS: readonly MemberRole[] = ['owner', 'admin', 'member']
+
 const appRoute = getRouteApi('/_app')
 
 /** The signed-in person and their workspace, for any screen inside the app shell. */
@@ -89,4 +92,8 @@ export function useAdmitted(): Admitted {
 
 export function useIsEditor(): boolean {
   return isEditor(useAdmitted().workspace.role)
+}
+
+export function useCanDeletePosts(): boolean {
+  return POST_DELETERS.includes(useAdmitted().workspace.role)
 }

@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 
 import { IntegrationGuideController } from './integration-guide.controller';
-import { IntegrationKeyController } from './integration-key.controller';
-import { IntegrationKeyService } from './integration-key.service';
+import { IntegrationKeyController } from './key/integration-key.controller';
+import { IntegrationKeyService } from './key/integration-key.service';
 
 @Module({
   controllers: [IntegrationKeyController, IntegrationGuideController],

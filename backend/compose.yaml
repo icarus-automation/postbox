@@ -2,7 +2,7 @@ name: postbox-prod
 
 services:
   migrate:
-    image: ghcr.io/icarus-automation/cms-api:latest
+    image: ghcr.io/icarus-automation/postbox-api:latest
     container_name: postbox-prod-migrate
     command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
     env_file: .env
@@ -11,7 +11,7 @@ services:
       - shared-network
 
   api:
-    image: ghcr.io/icarus-automation/cms-api:latest
+    image: ghcr.io/icarus-automation/postbox-api:latest
     container_name: postbox-prod-api
     restart: unless-stopped
     env_file: .env

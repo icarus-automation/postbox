@@ -41,14 +41,16 @@ import { PostPreview } from './post-preview'
 import { PostSettings } from './post-settings'
 import { usePostShortcuts } from './use-post-shortcuts'
 
-interface PostFormProps {
+export interface PostFormProps {
   /** The post as it was when the editor opened. What the API says later arrives by saving. */
   initial: EditorPost
   /** A new post got its id. */
   onCreated: (id: string) => void
+  /** The post was deleted. Leaves the editor. */
+  onDeleted: () => Promise<void>
 }
 
-export function PostForm({ initial, onCreated }: PostFormProps) {
+export function PostForm({ initial, onCreated, onDeleted }: PostFormProps) {
   const queryClient = useQueryClient()
   const { user, workspace } = useAdmitted()
   const [draft, dispatch] = useReducer(draftReducer, initial, openDraft)
@@ -162,6 +164,13 @@ export function PostForm({ initial, onCreated }: PostFormProps) {
     }
   }
 
+  /** Forgets everything about the deleted post, with any unsaved writing, and leaves. */
+  async function leaveDeleted() {
+    recovery.abandon()
+    forgetPostLists(queryClient)
+    await onDeleted()
+  }
+
   usePostShortcuts(page, { save: () => void save(), ...history })
 
   return (
@@ -180,6 +189,7 @@ export function PostForm({ initial, onCreated }: PostFormProps) {
           onSave={() => void save()}
           onPublish={() => void publish()}
           onUnpublish={() => void unpublish()}
+          onDeleted={leaveDeleted}
         />
         {failure && <ErrorAlert title={failure.title} message={failure.message} />}
       </div>

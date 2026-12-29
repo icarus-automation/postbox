@@ -3,7 +3,7 @@ import { FieldType, LeadChannel, type Prisma } from '@prisma/client';
 import { mock, mockDeep, mockReset } from 'jest-mock-extended';
 
 import type { PrismaService } from '../../core/database/prisma.service';
-import { LeadFieldsService } from './lead-fields.service';
+import { LeadFieldsService } from './fields/lead-fields.service';
 import { LeadsService } from './leads.service';
 import type { LeadField } from './types/leads.types';
 

@@ -9,9 +9,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCanDeletePosts } from '@/features/auth/admission'
 import type { TermRef } from '@/features/blog-terms/blog-terms'
 import { formatDateTime } from '@/lib/format'
 import { STACKED } from '@/lib/stacked-table'
+import { PostRowMenu } from './post-row-menu'
 import type { PostSummary } from './posts'
 import type { BlogSearch } from './posts-search'
 import { PostStatusBadge } from './status-badge'
@@ -23,10 +25,14 @@ interface PostTableProps {
   posts: readonly PostSummary[]
   /** Goes along to the post, so its "Back to blog" returns to this list. */
   search: BlogSearch
+  /** Takes focus after a delete, because the row and its button are gone. */
+  onRowGone: () => void
 }
 
 /** One row for each post. A narrow table stacks its cells, and the whole row opens the post. */
-export function PostTable({ posts, search }: PostTableProps) {
+export function PostTable({ posts, search, onRowGone }: PostTableProps) {
+  const canDelete = useCanDeletePosts()
+
   return (
     <Table aria-label="Posts" className={STACKED.table}>
       <TableHeader className={STACKED.header}>
@@ -36,6 +42,11 @@ export function PostTable({ posts, search }: PostTableProps) {
           <TableHead scope="col">Tags</TableHead>
           <TableHead scope="col">Status</TableHead>
           <TableHead scope="col">Updated</TableHead>
+          {canDelete && (
+            <TableHead scope="col">
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody className={STACKED.body}>
@@ -46,6 +57,7 @@ export function PostTable({ posts, search }: PostTableProps) {
               className={cn(
                 STACKED.name,
                 'group/post relative max-w-md min-w-48 whitespace-normal stacked:static',
+                canDelete && 'stacked:pe-10',
               )}
             >
               <Link
@@ -78,6 +90,11 @@ export function PostTable({ posts, search }: PostTableProps) {
             >
               {formatDateTime(post.updatedAt)}
             </TableCell>
+            {canDelete && (
+              <TableCell className={cn(STACKED.actions, 'py-2 text-end')}>
+                <PostRowMenu post={post} onRowGone={onRowGone} />
+              </TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>

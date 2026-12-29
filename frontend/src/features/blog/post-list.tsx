@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, Navigate } from '@tanstack/react-router'
 import { Newspaper, Plus, SearchX } from 'lucide-react'
+import { useRef, type Ref } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorAlert } from '@/components/error-alert'
 import { Page, PageHeader } from '@/components/page'
@@ -21,6 +22,7 @@ export function PostList() {
   const search = route.useSearch()
   const page = search.page ?? 1
   const filtered = Boolean(search.status ?? search.category ?? search.tag ?? search.search)
+  const newPost = useRef<HTMLAnchorElement>(null)
 
   const read = useQuery({
     ...postsPageQuery({ ...search, page }),
@@ -48,6 +50,10 @@ export function PostList() {
         <Navigate to="/blog" search={{ ...search, page: pageParam(posts.meta.lastPage) }} replace />
       )
     }
+    if (posts.data.length === 0 && posts.meta.total > 0) {
+      // Deleting the only post on the last page empties it. The page before it is on its way.
+      return <TableSkeleton label="Posts" rows={6} />
+    }
     if (posts.data.length === 0) {
       return filtered ? (
         <EmptyState icon={SearchX} title="No posts match">
@@ -66,7 +72,11 @@ export function PostList() {
     return (
       <div aria-busy={read.isPlaceholderData} className="transition-opacity aria-busy:opacity-60">
         <TableCard>
-          <PostTable posts={posts.data} search={search} />
+          <PostTable
+            posts={posts.data}
+            search={search}
+            onRowGone={() => newPost.current?.focus()}
+          />
           <Pagination meta={posts.meta} />
         </TableCard>
       </div>
@@ -87,7 +97,7 @@ export function PostList() {
           </>
         }
         description="Posts for your website, newest change first."
-        action={<NewPostLink search={search} />}
+        action={<NewPostLink ref={newPost} search={search} />}
       />
 
       <div className="grid grid-cols-1 gap-4">
@@ -107,10 +117,10 @@ export function PostList() {
 }
 
 /** Carries the filters along, so "Back to blog" returns to the same list. */
-function NewPostLink({ search }: { search: BlogSearch }) {
+function NewPostLink({ search, ref }: { search: BlogSearch; ref?: Ref<HTMLAnchorElement> }) {
   return (
     <Button asChild>
-      <Link to="/blog/$id" params={{ id: NEW_POST_ID }} search={search}>
+      <Link ref={ref} to="/blog/$id" params={{ id: NEW_POST_ID }} search={search}>
         <Plus aria-hidden="true" />
         New post
       </Link>

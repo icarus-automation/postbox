@@ -8,8 +8,8 @@ import { organization } from 'better-auth/plugins';
 
 import { env } from '../../core/config/env.config';
 import { prisma } from '../../core/database/prisma.service';
-import { provisionIntegrationKey } from '../integration/integration-key';
-import { provisionLeadSystemFields } from '../leads/lead-system-fields';
+import { provisionIntegrationKey } from '../integration/key/integration-key';
+import { provisionLeadSystemFields } from '../leads/fields/lead-system-fields';
 import {
   API_KEY_NAME_MAX_LENGTH,
   API_KEY_PREFIX,
@@ -19,8 +19,8 @@ import { cookieSettings, sharedCookieDomain } from './cookie-config';
 import {
   organizationAccessControl,
   organizationRoles,
-} from './organization-access';
-import { assertCanonicalSlug, findMembership, rejectDifferentSlug } from './workspace';
+} from './workspace/organization-access';
+import { assertCanonicalSlug, findMembership, rejectDifferentSlug } from './workspace/workspace';
 
 const SINGLE_ORGANIZATION_MESSAGE = 'Users can belong to only one organization';
 

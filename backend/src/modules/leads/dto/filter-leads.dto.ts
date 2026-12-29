@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 
 import { PaginationQueryDTO } from '../../../common/dto/pagination-query.dto';
-import { LEAD_STATUSES, type LeadStatus } from '../lead-system-fields';
+import { LEAD_STATUSES, type LeadStatus } from '../fields/lead-system-fields';
 
 const hasLookup = (query: FilterLeadsDTO): boolean =>
   query.field !== undefined || query.value !== undefined;

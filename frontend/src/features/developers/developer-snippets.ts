@@ -91,7 +91,7 @@ export function quickReference({ apiBaseUrl, slug }: Connection): ReferenceItem[
       id: 'webhook-payload',
       title: 'Webhook payload',
       description:
-        'Sent when a post is published, unpublished or changed. type is post.published, post.unpublished or post.updated. post has the fields of a post from the API, plus status.',
+        'Sent when a post is published, unpublished, changed or deleted. type is post.published, post.unpublished or post.updated, and deleting a published post sends post.unpublished. post has the fields of a post from the API, plus status.',
       example: [
         '{',
         '  "type": "post.published",',

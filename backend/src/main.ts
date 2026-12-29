@@ -7,7 +7,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { env } from './core/config/env.config';
 import { sharedCookieDomain } from './modules/auth/cookie-config';
-import { publicApiCors } from './modules/blog/public-api-cors';
+import { publicApiCors } from './modules/blog/public/public-api-cors';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

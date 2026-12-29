@@ -1,4 +1,5 @@
-import { Eye, Pencil, Redo2, Undo2 } from 'lucide-react'
+import { Eye, Pencil, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { PendingButton } from '@/components/pending-button'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +12,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { useCanDeletePosts } from '@/features/auth/admission'
 import { formatDateTime } from '@/lib/format'
+import { DeletePostDialog } from '../delete-post-dialog'
 import { NEW_POST_ID, type EditorPost } from '../posts'
 import { PostStatusBadge } from '../status-badge'
 import type { PostHistory } from './block-fields'
@@ -32,6 +35,8 @@ interface PostHeaderProps {
   onSave: () => void
   onPublish: () => void
   onUnpublish: () => void
+  /** The post is gone. */
+  onDeleted: () => Promise<void>
 }
 
 /** Where the post stands, and what to do with it. */
@@ -47,7 +52,9 @@ export function PostHeader({
   onSave,
   onPublish,
   onUnpublish,
+  onDeleted,
 }: PostHeaderProps) {
+  const canDelete = useCanDeletePosts()
   const published = saved.status === 'published'
   const busy = pending !== null
 
@@ -68,6 +75,11 @@ export function PostHeader({
           )}
         </p>
       </div>
+
+      {/* On a phone it sits beside the status, because the buttons below fill their row. */}
+      {canDelete && saved.id !== NEW_POST_ID && (
+        <DeleteButton post={saved} disabled={busy} onDeleted={onDeleted} />
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="History" className="flex items-center">
@@ -146,6 +158,41 @@ export function PostHeader({
         )}
       </div>
     </header>
+  )
+}
+
+interface DeleteButtonProps {
+  post: EditorPost
+  disabled: boolean
+  onDeleted: () => Promise<void>
+}
+
+function DeleteButton({ post, disabled, onDeleted }: DeleteButtonProps) {
+  const [asking, setAsking] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+
+  return (
+    <>
+      <Button
+        ref={button}
+        type="button"
+        variant="ghost"
+        size="sm"
+        disabled={disabled}
+        className="ms-auto hover:bg-destructive/10 hover:text-destructive-ink"
+        onClick={() => setAsking(true)}
+      >
+        <Trash2 aria-hidden="true" />
+        <span className="max-sm:sr-only">Delete</span>
+      </Button>
+      <DeletePostDialog
+        post={post}
+        open={asking}
+        onOpenChange={setAsking}
+        onDeleted={onDeleted}
+        onFocusReturn={() => button.current?.focus()}
+      />
+    </>
   )
 }
 

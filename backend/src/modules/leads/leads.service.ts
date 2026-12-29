@@ -6,7 +6,7 @@ import { PrismaService } from '../../core/database/prisma.service';
 import type { CreateLeadDTO } from './dto/create-lead.dto';
 import type { FilterLeadsDTO } from './dto/filter-leads.dto';
 import type { UpdateLeadValuesDTO } from './dto/update-lead-values.dto';
-import { LeadFieldsService } from './lead-fields.service';
+import { LeadFieldsService } from './fields/lead-fields.service';
 import {
   LEAD_EMAIL_KEY,
   LEAD_INITIAL_STATUS,
@@ -15,7 +15,7 @@ import {
   LEAD_STATUS_KEY,
   LEAD_WHY_KEY,
   type LeadStatus,
-} from './lead-system-fields';
+} from './fields/lead-system-fields';
 import {
   type LeadValueChanges,
   parseLeadLookup,

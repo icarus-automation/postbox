@@ -250,12 +250,12 @@ Server code can also post the same body to `{{apiBaseUrl}}/leads` with the same 
 
 ## 7. Webhook
 
-Postbox calls one URL per organization when a post is published, unpublished, or changed while it is published. That includes a rename or delete of its category or a tag, and a change of the category slug. Use it to refresh a cache.
+Postbox calls one URL per organization when a post is published, unpublished, or changed or deleted while it is published. That includes a rename or delete of its category or a tag, and a change of the category slug. Use it to refresh a cache.
 
 | `type` | When |
 | --- | --- |
 | `post.published` | A draft was published. |
-| `post.unpublished` | A published post went back to draft. |
+| `post.unpublished` | A published post went back to draft, or was deleted. |
 | `post.updated` | A published post changed in a way readers see. |
 
 Postbox sends a `POST` with a JSON body and these headers:
