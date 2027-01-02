@@ -1,36 +1,25 @@
 import { queryOptions } from '@tanstack/react-query'
+import type { Field, FieldType } from '@/features/fields/fields'
 import { api } from '@/lib/api'
 
-export type LeadFieldType = 'text' | 'long_text' | 'number' | 'select' | 'url' | 'date' | 'datetime'
-
-/** The types someone can add. Only the API makes a date and time field. */
-export type CustomFieldType = Exclude<LeadFieldType, 'datetime'>
-
 /** One field of a lead. Each organization has the built-in ones and may add its own. */
-export interface LeadField {
-  id: string
-  /** Names the field in the API. It never changes. */
-  key: string
-  label: string
-  type: LeadFieldType
-  /** What a select offers. Empty for every other type. */
-  options: string[]
-  isRequired: boolean
+export interface LeadField extends Field {
   /** Set by the API itself, so nobody edits it as a value. */
   isReadOnly: boolean
   isSystem: boolean
-  position: number
 }
 
-export const LEAD_FIELD_TYPE_NAMES: Record<LeadFieldType, string> = {
-  text: 'Text',
-  long_text: 'Long text',
-  number: 'Number',
-  select: 'Select',
-  url: 'URL',
-  date: 'Date',
-  datetime: 'Date and time',
-}
+/** The types someone can add. Only the API makes a date and time field. */
+export const LEAD_FIELD_TYPES: readonly FieldType[] = [
+  'text',
+  'long_text',
+  'number',
+  'select',
+  'url',
+  'email',
+  'boolean',
+  'date',
+]
 
 /** Every field, in the order leads show them. */
 export const leadFieldsQuery = queryOptions({
@@ -41,7 +30,7 @@ export const leadFieldsQuery = queryOptions({
 export interface NewLeadField {
   key: string
   label: string
-  type: CustomFieldType
+  type: FieldType
   isRequired: boolean
   options?: string[]
 }

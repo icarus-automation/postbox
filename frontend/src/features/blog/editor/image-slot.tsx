@@ -18,10 +18,19 @@ interface ImageSlotProps {
   /** A new image, or null when it is taken out. */
   onImageChange: (image: PostImage | null) => void
   onAltChange: (altDraft: string) => void
+  /** An upload started or ended, for a form that has to wait for it. */
+  onBusyChange?: (busy: boolean) => void
 }
 
 /** A place for one image: an upload box while it is empty, then the image and its alt text. */
-export function ImageSlot({ image, label, className, onImageChange, onAltChange }: ImageSlotProps) {
+export function ImageSlot({
+  image,
+  label,
+  className,
+  onImageChange,
+  onAltChange,
+  onBusyChange,
+}: ImageSlotProps) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
@@ -34,6 +43,7 @@ export function ImageSlot({ image, label, className, onImageChange, onAltChange 
     if (problem) return
 
     setUploading(true)
+    onBusyChange?.(true)
     try {
       // Text typed for the last image goes along, so choosing the same file again keeps it.
       const alt = image?.altDraft?.trim() || altFromFilename(file.name)
@@ -42,6 +52,7 @@ export function ImageSlot({ image, label, className, onImageChange, onAltChange 
       setError(shownError(cause, 'Could not save the image.'))
     } finally {
       setUploading(false)
+      onBusyChange?.(false)
     }
   }
 

@@ -16,11 +16,12 @@ import {
   TableRowHead,
 } from '@/components/ui/table'
 import { useIsEditor } from '@/features/auth/admission'
+import { FIELD_TYPE_NAMES } from '@/features/fields/fields'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { errorMessage } from '@/lib/api'
 import { STACKED } from '@/lib/stacked-table'
 import { AddLeadField } from './add-lead-field'
-import { LEAD_FIELD_TYPE_NAMES, leadFieldsQuery, type LeadField } from './lead-fields'
+import { leadFieldsQuery, type LeadField } from './lead-fields'
 
 export function LeadFieldList() {
   const { data: fields, error, refetch } = useQuery(leadFieldsQuery)
@@ -103,7 +104,7 @@ function FieldTable({ fields }: { fields: readonly LeadField[] }) {
                   </span>
                 </TableRowHead>
                 <TableCell data-label="Type" className={STACKED.cell}>
-                  {LEAD_FIELD_TYPE_NAMES[field.type]}
+                  {FIELD_TYPE_NAMES[field.type]}
                 </TableCell>
                 <TableCell
                   data-label="Required"

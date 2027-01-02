@@ -6,6 +6,7 @@ import {
   Folder,
   Key,
   KeyRound,
+  Layers,
   TableProperties,
   Tags,
   type LucideIcon,
@@ -54,7 +55,7 @@ const SECTIONS: Section[] = [
       {
         title: 'Integration key',
         description:
-          'The key your website uses to read posts and send leads. Copy it or rotate it.',
+          'The key your website uses to read your content and send leads. Copy it or rotate it.',
         icon: KeyRound,
         to: '/settings/integration-key',
       },
@@ -93,6 +94,19 @@ const SECTIONS: Section[] = [
         description: 'What a lead holds, and the order it reads in.',
         icon: TableProperties,
         to: '/settings/lead-fields',
+      },
+    ],
+  },
+  {
+    id: 'settings-collections',
+    heading: 'Collections',
+    editorsOnly: true,
+    entries: [
+      {
+        title: 'Collections',
+        description: 'Content types of your own, such as team members, and what each one holds.',
+        icon: Layers,
+        to: '/settings/collections',
       },
     ],
   },

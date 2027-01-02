@@ -8,7 +8,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import type { LeadField, LeadFieldType } from '@/features/lead-fields/lead-fields'
+import type { FieldType } from '@/features/fields/fields'
+import type { LeadField } from '@/features/lead-fields/lead-fields'
 import { STACKED } from '@/lib/stacked-table'
 import { LeadChannelBadge } from './lead-badges'
 import { LeadFieldValue } from './lead-field-value'
@@ -16,7 +17,7 @@ import { isEmptyValue, leadTitle, type Lead } from './leads'
 import type { LeadsSearch } from './leads-search'
 
 /** Long text wraps and numbers line up on the right. */
-const CELL_CLASSES: Partial<Record<LeadFieldType, string>> = {
+const CELL_CLASSES: Partial<Record<FieldType, string>> = {
   text: 'min-w-40 max-w-60 wrap-anywhere whitespace-normal',
   long_text: 'min-w-64 max-w-80 wrap-anywhere whitespace-normal',
   number: 'text-right tabular-nums',

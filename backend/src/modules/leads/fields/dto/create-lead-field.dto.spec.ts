@@ -10,7 +10,7 @@ async function errorsFor(body: object): Promise<string[]> {
 
 describe('CreateLeadFieldDTO', () => {
   it('accepts a camelCase key and each custom field type', async () => {
-    for (const type of ['text', 'long_text', 'number', 'url', 'date']) {
+    for (const type of ['text', 'long_text', 'number', 'url', 'email', 'boolean', 'date']) {
       await expect(
         errorsFor({ key: 'followUpOn', label: 'Follow up on', type }),
       ).resolves.toEqual([]);
@@ -36,6 +36,12 @@ describe('CreateLeadFieldDTO', () => {
   it('keeps datetime for system fields', async () => {
     await expect(
       errorsFor({ key: 'contactedAt', label: 'Contacted', type: 'datetime' }),
+    ).resolves.toEqual(['type']);
+  });
+
+  it('keeps image for collections', async () => {
+    await expect(
+      errorsFor({ key: 'photo', label: 'Photo', type: 'image' }),
     ).resolves.toEqual(['type']);
   });
 

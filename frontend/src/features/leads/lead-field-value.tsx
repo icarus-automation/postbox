@@ -1,13 +1,15 @@
 import { ExternalLink } from 'lucide-react'
+import { isRetiredOption } from '@/features/fields/field-values'
+import type { FieldValue } from '@/features/fields/fields'
 import type { LeadField } from '@/features/lead-fields/lead-fields'
 import { formatDate, formatDateTime, formatNumber, formatShortDateTime } from '@/lib/format'
 import { isHttpUrl, linkHost } from '@/lib/links'
 import { LeadStatusBadge } from './lead-badges'
-import { isEmptyValue, isRetiredOption, STATUS_KEY, type LeadValue } from './leads'
+import { isEmptyValue, STATUS_KEY } from './leads'
 
 interface LeadFieldValueProps {
   field: LeadField
-  value: LeadValue
+  value: FieldValue
   /** Set in a table cell, where space is short. It names the lead for a link out of the row. */
   cellOf?: string
 }
@@ -25,6 +27,8 @@ export function LeadFieldValue({ field, value, cellOf }: LeadFieldValueProps) {
       return <p className={inCell ? 'line-clamp-2' : 'break-words whitespace-pre-line'}>{value}</p>
     case 'number':
       return typeof value === 'number' ? formatNumber(value) : value
+    case 'boolean':
+      return value === true ? 'Yes' : 'No'
     case 'date':
       return typeof value === 'string' ? formatDate(value) : value
     case 'datetime':

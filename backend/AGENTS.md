@@ -10,7 +10,11 @@ Phase 1 domain is leads. Machines post them to `POST /api/v1/leads`, the owner r
 
 The blog is the second domain. A post is a list of blocks, filed under at most one category and any number of tags, all scoped to the organization. A person writes and publishes in the client, and agents can file drafts with an admin API key. Websites read published posts, categories and tags with the organization's integration key under `/api/v1/public/:orgSlug/blog`, and send leads to `/api/v1/public/:orgSlug/leads`. The public integration guide is that contract. It is `src/modules/integration/integration-guide.md`, served without a key at `GET /api/v1/docs/integration.md`. Keep it true when those routes, fields, keys or webhook events change. A spec checks that it names every route and every `pb-` class.
 
-Record attributes come from organization-scoped field definitions per collection (`FieldDefinition`, only `lead` wired so far). System fields ship with every organization and cannot be deleted, and admins add custom ones. A lead stores one `LeadValue` row per filled field, and every write is checked against the definitions, refusing unknown and read-only keys. Organization provisioning seeds the system fields from `src/modules/leads/fields/lead-system-fields.ts`.
+Testimonials are the third domain: a quote, who said it, and an optional line under the name and source link. A person writes them in the client, and websites read the published ones at `/api/v1/public/:orgSlug/testimonials`.
+
+Collections are the fourth: content types an organization defines for itself. Owners and admins make a collection and its fields, members fill it with entries, and websites read the published ones at `/api/v1/public/:orgSlug/collections/:key`.
+
+Record attributes come from organization-scoped field definitions (`FieldDefinition`). A field belongs to the built-in `lead` set or to one collection, never both, and a check constraint holds that. Both kinds share `src/modules/fields`: the value checks in `field-values.ts`, and how a field is made in `field-definitions.ts`. System fields ship with every organization and cannot be deleted, and admins add custom ones. A lead stores one `LeadValue` row per filled field, and every write is checked against the definitions, refusing unknown and read-only keys. Organization provisioning seeds the system fields from `src/modules/leads/fields/lead-system-fields.ts`.
 
 ## Stack
 
@@ -22,7 +26,7 @@ Record attributes come from organization-scoped field definitions per collection
 
 ## Repository Map
 
-- `src/modules`: business features such as auth, api keys, the integration key and guide, leads and the blog
+- `src/modules`: business features such as auth, api keys, the integration key and guide, leads, the blog, testimonials and collections. `fields` and `publishing` hold what more than one of them uses
 - `src/core`: infrastructure, configuration, database, health, and security
 - `src/common`: shared transport concerns with no feature-specific business logic
 - `prisma/schema.prisma`: database model
@@ -82,7 +86,7 @@ Record attributes come from organization-scoped field definitions per collection
 - Keys are minted over HTTP by an `owner` or `admin` session. The client lists, makes and revokes them under Settings, Advanced, and calls them admin API keys because they can file drafts and read leads. They are server-only. Revoking disables the key rather than deleting it, and repeating a revoke leaves the first revocation time alone.
 - An API key carries its own organization. Scope machine reads and writes by the key organization, never by a session.
 - The integration key is not a Better Auth API key. It is one row per organization in `integration_keys`, made by `afterCreateOrganization` through `provisionIntegrationKey`, so every organization has it from the start. Rotating replaces the key in that row, which cuts the old one off at once. It is stored as is, not hashed, because the Developers page shows it and it is safe in website code. That choice is for this key only. Never copy it to an admin API key.
-- A website sends the integration key in `x-integration-key`. It can read published posts, categories and tags, and file leads, and nothing else. `IntegrationKeyGuard` guards `/api/v1/public/:orgSlug/...` and checks the key against the slug in the path. `LeadIntakeGuard` lets it file a lead at `POST /api/v1/leads` as well, beside the admin key that route always took. `SessionOrApiKeyGuard` recognises it and answers 403, so it never reads leads or creates drafts. Session-only routes answer it 401, as they answer an admin key. `CurrentOrganizationId` reads the key's organization like any other principal's.
+- A website sends the integration key in `x-integration-key`. It can read published posts, categories, tags, testimonials and collection entries, and file leads, and nothing else. `IntegrationKeyGuard` guards `/api/v1/public/:orgSlug/...` and checks the key against the slug in the path. `LeadIntakeGuard` lets it file a lead at `POST /api/v1/leads` as well, beside the admin key that route always took. `SessionOrApiKeyGuard` recognises it and answers 403, so it never reads leads or creates drafts. Session-only routes answer it 401, as they answer an admin key. `CurrentOrganizationId` reads the key's organization like any other principal's.
 - `POST /api/v1/public/:orgSlug/leads` is the browser-safe way to file a lead. It answers with the id only, because a whole lead lists every field key the organization has. It is throttled to 10 a minute per IP, tighter than the rest of the API.
 - `publicApiCors` is applied in `main.ts` before `enableCors`, because `enableCors` ends every preflight itself and would answer the ones for `/api/v1/public/` with no origin allowed. It lets any origin send `GET` and `POST` with `x-integration-key` and `Content-Type`. `x-api-key` never joins that list.
 - Leads start as `new`, and only a session moves them, through `PATCH /api/v1/leads/:id/status`. Never open that route to an API key, because agents must not advance a lead. `status` stays a read-only lead field so no values write can move it.
@@ -101,9 +105,30 @@ Record attributes come from organization-scoped field definitions per collection
 - Deleting a category or a tag never deletes a post. `posts.category_id` is set to null and `post_tags` rows cascade. Renaming a category, changing its slug, or deleting a category or a tag sends `post.updated` for every published post it was on.
 - A category slug can be set on create and on edit. Blank on create makes it from the name. Blank on edit keeps the current slug. Renaming the name never changes the slug. An explicit slug is lowercase kebab-case, unique per organization, and a clash is 409. A generated slug still takes the first free `-2`, `-3`. A matching name, in any case, returns the existing category and ignores a slug on that call. Tags still rebuild their slug from the name.
 - The public category and tag lists leave out anything with no published post, so a name made for a draft stays off the site.
-- Webhooks are `post.published`, `post.unpublished` and `post.updated`, signed in `X-Blog-Signature`. The payload stays the public post without `headings` and `markdown`.
+- Webhooks are `post.published`, `post.unpublished` and `post.updated`, signed in `X-Blog-Signature`. The payload stays the public post without `headings` and `markdown`. `BlogWebhook.emit` is the one way out for these and for the testimonial and entry events, after the response.
 - A heading block stores `anchor`. The first save makes it with `github-slugger` from the text, and a later text edit keeps it. An explicit anchor must already be that slug of itself, from 1 to 200 characters, or the write is rejected. Ids are assigned when the post is read, one `GithubSlugger` per post, in document order. A repeat gets `-1`, then `-2`. Headings inside rich text and media text use the slug of their text. `sanitizePostHtml` allows `id` on `h1`, `h2` and `h3` only.
 - A public post and an editor post carry `blocks`, `html`, `headings` and `markdown`. `headings` is `{ level, text, id }` in document order. `markdown` is the blocks as text and does not contain those ids. The list endpoints still return no body. `projectPostBody` in `src/modules/blog/posts/document/post-body.ts` builds html, headings and markdown in one walk. `renderBlocksHtml` is the html-only path. Each row of `BLOCK_KINDS` has a `toHtml`, so a new block kind cannot ship without markup. The class names are `pb-` plus the block type (`pb-heading`, `pb-rich-text`, `pb-image`, `pb-media-text`, `pb-divider`) with `pb-media-text__media`, `__body`, `__heading` and `--image-left` or `--image-right` inside the media block. They are stable, and the integration guide lists them. `html` is made on read and never stored, and it is the body only: no title and no cover image. `sanitizePostHtml` lets through only the listed tags, `pb-` classes, heading ids, and http(s) addresses.
+
+## Testimonial Invariants
+
+- A testimonial is `draft`, `published` or `archived`. `publishedAt` is set only while it is published. Archiving takes it off the website and out of the main list, and restoring always makes it a draft. An archived one cannot be published until it is restored, which is a 409. Editing works in any state.
+- Every admin route is session only, for the roles that publish posts. No API key reads or writes testimonials.
+- `PUT /api/v1/testimonials/:id` takes an optional `isPublished`, so the edit dialog saves the words and the state in one write and the site hears about it once.
+- `quote` is plain text and is never rendered or sanitized as HTML. `sourceUrl` is `http` or `https` only, because sites put it in an `href`.
+- Webhooks are `testimonial.published`, `testimonial.updated` and `testimonial.unpublished`, sent to the blog webhook URL with the same signature and `testimonial` in place of `post`. Unpublish, archive and delete all send `testimonial.unpublished`. A change to one that is not live sends nothing.
+- `Organization.testimonialOrder` is `newest` or `manual`, and the public route follows it. `PUT /api/v1/testimonials/settings` sets it. Turning on `manual` numbers every `position` from the order the website shows at that moment, so nothing moves until someone drags. New ones go last.
+
+## Collection Invariants
+
+- A collection's `key` and `order` are set when it is made, and a field's `key` and `type` likewise. The update bodies have no such property, so sending one is a 400.
+- Every route is session only. Owners and admins write collections and fields, and members write entries too. No API key reads or writes them, except that the integration key reads the published entries.
+- Every write to a collection, its fields or its entries runs in a transaction that starts with `lockCollection`. The required, unique and position rules depend on it.
+- A required field is only ever one that every entry has a value for, archived ones included. That is why a new required field is refused once there are entries, and why an optional one cannot turn required while an entry has it empty. Drafts need their required values too.
+- `CollectionEntryValue.uniqueKey` is a hash of the value, set only while its field is unique, with emails compared in lower case. The unique index on it is what refuses a duplicate, and it covers archived entries. `saveUniqueKeys` fills it in when a field turns unique.
+- An image value is the id of a `Media` row of the same organization. It is checked when it is saved and turned into `{ url, alt, width, height }` when it is read. `width` and `height` are null for uploads that did not say.
+- A collection with entries cannot be deleted, archived ones included. Deleting a field takes its values off every entry.
+- An entry's title is the value of the first `text` field. It is what search reads, and it is not stored apart.
+- Webhooks are `entry.published`, `entry.updated` and `entry.unpublished`, with `collection` and the entry in its public shape. A save that changes nothing writes nothing and sends nothing. A reorder leaves `updatedAt` alone and sends `entry.updated` only for published entries that moved among the published ones. `movedIds` in `src/core/database/manual-order.ts` counts one drag as one move.
 
 ## Prisma Rules
 
@@ -136,7 +161,7 @@ pnpm exec tsc -p tsconfig.build.json --noEmit
 pnpm test --runInBand
 ```
 
-Run `pnpm test:e2e` for changed HTTP or application wiring behavior. Supply the required environment and PostgreSQL instance.
+Run `pnpm test:e2e` for changed HTTP or application wiring behavior. Supply the required environment and PostgreSQL instance. `test/support/test-database.ts` makes a database of its own on that server from the committed migrations and drops it afterwards, so the user in `DATABASE_URL` needs the right to create one.
 
 For dependency installation and Prisma generation:
 

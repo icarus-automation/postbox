@@ -1,9 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
-import { useState, type SyntheticEvent } from 'react'
 import { FilterLink, FilterTabs } from '@/components/filter-link'
-import { Input } from '@/components/ui/input'
+import { SearchForm } from '@/components/search-form'
 import {
   Select,
   SelectContent,
@@ -43,41 +41,16 @@ export function StatusTabs({ search }: { search: BlogSearch }) {
 /** Finds posts by title once someone presses Enter. */
 export function TitleSearch({ search }: { search: BlogSearch }) {
   const navigate = useNavigate()
-  const applied = search.search ?? ''
-  const [text, setText] = useState(applied)
-  const [lastApplied, setLastApplied] = useState(applied)
-
-  // Going back, or clearing the filters, changes the search from outside of this box.
-  if (applied !== lastApplied) {
-    setLastApplied(applied)
-    setText(applied)
-  }
-
-  function apply(event: SyntheticEvent) {
-    event.preventDefault()
-    void navigate({
-      to: '/blog',
-      search: { ...search, search: text.trim() || undefined, page: undefined },
-    })
-  }
 
   return (
-    <form role="search" className="relative w-full sm:w-auto sm:min-w-40 sm:flex-1 lg:w-56 lg:flex-none" onSubmit={apply}>
-      <Search
-        aria-hidden="true"
-        className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-      <Input
-        type="search"
-        aria-label="Search post titles"
-        placeholder="Search titles"
-        enterKeyHint="search"
-        maxLength={200}
-        className="ps-8"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-    </form>
+    <SearchForm
+      label="Search post titles"
+      placeholder="Search titles"
+      applied={search.search}
+      onSearch={(text) =>
+        void navigate({ to: '/blog', search: { ...search, search: text, page: undefined } })
+      }
+    />
   )
 }
 

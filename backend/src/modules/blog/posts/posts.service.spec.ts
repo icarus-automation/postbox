@@ -3,7 +3,7 @@ import { mock, mockDeep, mockReset } from 'jest-mock-extended';
 
 import type { PrismaService } from '../../../core/database/prisma.service';
 import { BlogWebhook } from '../webhooks/blog-webhook.service';
-import { DraftRejected } from './document/blog.types';
+import { DraftRejected, type BlogWebhookEvent } from './document/blog.types';
 import { MediaService } from '../media/media.service';
 import { PostsService } from './posts.service';
 
@@ -111,7 +111,8 @@ function uniqueSlugViolation() {
 describe('PostsService', () => {
   const prisma = mockDeep<PrismaService>();
   const media = mock<MediaService>();
-  const webhooks = mock<BlogWebhook>();
+  const webhooks = new BlogWebhook(prisma);
+  const deliver = jest.spyOn(webhooks, 'deliver');
   const service = new PostsService(prisma, media, webhooks);
 
   const { create, update, findFirst, findMany } = prisma.post;
@@ -121,7 +122,7 @@ describe('PostsService', () => {
   beforeEach(() => {
     mockReset(prisma);
     mockReset(media);
-    mockReset(webhooks);
+    deliver.mockReset();
     media.indexFor.mockResolvedValue(new Map());
     findMany.mockResolvedValue([]);
     prisma.organization.findUnique.mockResolvedValue({
@@ -138,7 +139,7 @@ describe('PostsService', () => {
       Promise.resolve(
         args.where.id.in.flatMap((id) => (TERMS.has(id) ? [TERMS.get(id)] : [])),
       )) as never);
-    webhooks.deliver.mockResolvedValue(undefined);
+    deliver.mockResolvedValue(undefined);
     create.mockImplementation(((args: { data: Record<string, unknown> }) =>
       Promise.resolve(afterWrite(args.data))) as never);
   });
@@ -343,7 +344,7 @@ describe('PostsService', () => {
       });
       await flush();
 
-      expect(webhooks.deliver).toHaveBeenCalledWith(
+      expect(deliver).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'post.updated',
           post: expect.objectContaining({
@@ -368,7 +369,7 @@ describe('PostsService', () => {
           where: { organizationId: 'organization-a', id: { in: ['post-1'] }, status: 'published' },
         }),
       );
-      expect(webhooks.deliver).toHaveBeenCalledWith(
+      expect(deliver).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'post.updated', organizationSlug: 'acme' }),
         { url: 'https://hooks.example/cms', secret: 'sekret' },
       );
@@ -390,7 +391,7 @@ describe('PostsService', () => {
       expect(update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { status: 'published', publishedAt } }),
       );
-      expect(webhooks.deliver).toHaveBeenCalledWith(
+      expect(deliver).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'post.published',
           organizationSlug: 'acme',
@@ -406,10 +407,10 @@ describe('PostsService', () => {
       findFirst.mockResolvedValueOnce(
         storedPost({ status: 'published', publishedAt }) as never,
       );
-      webhooks.deliver.mockClear();
+      deliver.mockClear();
       await service.publishPost('organization-a', 'post-1', new Date());
       await flush();
-      expect(webhooks.deliver).not.toHaveBeenCalled();
+      expect(deliver).not.toHaveBeenCalled();
     });
 
     it('sends the rendered html with the post it announces', async () => {
@@ -421,7 +422,7 @@ describe('PostsService', () => {
       await service.publishPost('organization-a', 'post-1', publishedAt);
       await flush();
 
-      const event = webhooks.deliver.mock.calls[0]?.[0];
+      const event = deliver.mock.calls[0]?.[0] as BlogWebhookEvent | undefined;
       expect(event?.post.blocks).toHaveLength(5);
       for (const name of EVERY_CLASS) expect(event?.post.html).toContain(name);
     });
@@ -429,13 +430,13 @@ describe('PostsService', () => {
     it('does not reject publish when the webhook throws', async () => {
       findFirst.mockResolvedValue(storedPost() as never);
       update.mockResolvedValue(storedPost({ status: 'published', publishedAt }) as never);
-      webhooks.deliver.mockRejectedValue(new Error('down'));
+      deliver.mockRejectedValue(new Error('down'));
 
       await expect(
         service.publishPost('organization-a', 'post-1', publishedAt),
       ).resolves.toMatchObject({ status: 'published' });
       await flush();
-      expect(webhooks.deliver).toHaveBeenCalled();
+      expect(deliver).toHaveBeenCalled();
     });
 
     it('unpublishes and still sends the slug and blocks', async () => {
@@ -446,7 +447,7 @@ describe('PostsService', () => {
       await flush();
 
       expect(post).toMatchObject({ status: 'draft', publishedAt: null });
-      expect(webhooks.deliver.mock.calls[0]?.[0]).toMatchObject({
+      expect(deliver.mock.calls[0]?.[0]).toMatchObject({
         type: 'post.unpublished',
         post: { slug: 'spring-openings', status: 'draft', blocks: [] },
       });
@@ -466,7 +467,7 @@ describe('PostsService', () => {
         publishedAt: publishedAt.toISOString(),
         title: 'Spring openings revised',
       });
-      expect(webhooks.deliver).toHaveBeenCalledWith(
+      expect(deliver).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'post.updated', organizationSlug: 'acme' }),
         expect.any(Object),
       );
@@ -478,7 +479,7 @@ describe('PostsService', () => {
       await service.savePost('organization-a', 'post-1', { title: 'Draft', blocks: [] });
       await flush();
 
-      expect(webhooks.deliver).not.toHaveBeenCalled();
+      expect(deliver).not.toHaveBeenCalled();
     });
   });
 
@@ -495,7 +496,7 @@ describe('PostsService', () => {
         expect.objectContaining({ where: { id: 'post-1', organizationId: 'organization-a' } }),
       );
       expect(remove).toHaveBeenCalledWith({ where: { id: 'post-1' } });
-      expect(webhooks.deliver).not.toHaveBeenCalled();
+      expect(deliver).not.toHaveBeenCalled();
     });
 
     it('tells the site about a published post exactly as an unpublish does', async () => {
@@ -511,8 +512,8 @@ describe('PostsService', () => {
       update.mockResolvedValue({ ...row, status: 'draft', publishedAt: null } as never);
       await service.unpublishPost('organization-a', 'post-1');
       await flush();
-      const unpublished = webhooks.deliver.mock.calls[0];
-      webhooks.deliver.mockClear();
+      const unpublished = deliver.mock.calls[0];
+      deliver.mockClear();
 
       await expect(service.deletePost('organization-a', 'post-1')).resolves.toBe(true);
       await flush();
@@ -521,7 +522,7 @@ describe('PostsService', () => {
         type: 'post.unpublished',
         post: { slug: 'spring-openings', status: 'draft', publishedAt: null },
       });
-      expect(webhooks.deliver.mock.calls).toEqual([unpublished]);
+      expect(deliver.mock.calls).toEqual([unpublished]);
     });
 
     it('finds nothing to delete outside the organization', async () => {
@@ -534,7 +535,7 @@ describe('PostsService', () => {
         expect.objectContaining({ where: { id: 'post-1', organizationId: 'organization-b' } }),
       );
       expect(remove).not.toHaveBeenCalled();
-      expect(webhooks.deliver).not.toHaveBeenCalled();
+      expect(deliver).not.toHaveBeenCalled();
     });
 
     it('tells no site when the delete itself fails', async () => {
@@ -544,17 +545,17 @@ describe('PostsService', () => {
       await expect(service.deletePost('organization-a', 'post-1')).rejects.toThrow('down');
       await flush();
 
-      expect(webhooks.deliver).not.toHaveBeenCalled();
+      expect(deliver).not.toHaveBeenCalled();
     });
 
     it('does not reject a delete when the webhook throws', async () => {
       findFirst.mockResolvedValue(storedPost({ status: 'published', publishedAt }) as never);
-      webhooks.deliver.mockRejectedValue(new Error('down'));
+      deliver.mockRejectedValue(new Error('down'));
 
       await expect(service.deletePost('organization-a', 'post-1')).resolves.toBe(true);
       await flush();
 
-      expect(webhooks.deliver).toHaveBeenCalled();
+      expect(deliver).toHaveBeenCalled();
     });
   });
 

@@ -7,7 +7,6 @@ import { PrismaService } from '../../../core/database/prisma.service';
 import { BlogWebhook } from '../webhooks/blog-webhook.service';
 import {
   DraftRejected,
-  type BlogWebhookEvent,
   type EditorPostJson,
   type OrganizationId,
   type PostDocument,
@@ -182,7 +181,7 @@ export class PostsService {
     const saved = await this.write(before, applyFields(before, body, refs), refs);
     if (changedInPublic(before, saved)) {
       const slug = await this.organizationSlug(organizationId);
-      this.emit(organizationId, updatedEvent(saved, slug));
+      this.webhooks.emit(organizationId, updatedEvent(saved, slug));
     }
     return toEditorJson(saved);
   }
@@ -203,7 +202,7 @@ export class PostsService {
       }),
     );
     const slug = await this.organizationSlug(organizationId);
-    this.emit(organizationId, publishedEvent(saved, slug));
+    this.webhooks.emit(organizationId, publishedEvent(saved, slug));
     return toEditorJson(saved);
   }
 
@@ -219,7 +218,7 @@ export class PostsService {
       }),
     );
     const slug = await this.organizationSlug(organizationId);
-    this.emit(organizationId, unpublishedEvent(saved, slug));
+    this.webhooks.emit(organizationId, unpublishedEvent(saved, slug));
     return toEditorJson(saved);
   }
 
@@ -237,7 +236,7 @@ export class PostsService {
           )
         : null;
     await this.prisma.post.delete({ where: { id: row.id } });
-    if (event) this.emit(organizationId, event);
+    if (event) this.webhooks.emit(organizationId, event);
     return true;
   }
 
@@ -305,7 +304,7 @@ export class PostsService {
     if (rows.length === 0) return;
     const slug = await this.organizationSlug(organizationId);
     for (const row of rows) {
-      this.emit(organizationId, updatedEvent(this.toDocument(row), slug));
+      this.webhooks.emit(organizationId, updatedEvent(this.toDocument(row), slug));
     }
   }
 
@@ -488,26 +487,6 @@ export class PostsService {
       category: row.category ? publicTerm(termRef(row.category)) : null,
       tags: sortTerms(row.tags.map((link) => termRef(link.tag))).map(publicTerm),
     };
-  }
-
-  private emit(organizationId: string, event: BlogWebhookEvent): void {
-    void this.dispatch(organizationId, event).catch(() => {
-      this.logger.error(
-        `blog webhook ${event.type} for ${event.organizationSlug} failed`,
-      );
-    });
-  }
-
-  private async dispatch(organizationId: string, event: BlogWebhookEvent): Promise<void> {
-    const access = await this.prisma.blogAccess.findUnique({
-      where: { organizationId },
-      select: { webhookUrl: true, webhookSecret: true },
-    });
-    if (!access?.webhookUrl || !access.webhookSecret) return;
-    await this.webhooks.deliver(event, {
-      url: access.webhookUrl,
-      secret: access.webhookSecret,
-    });
   }
 
   private meta(total: number, page: number, limit: number) {

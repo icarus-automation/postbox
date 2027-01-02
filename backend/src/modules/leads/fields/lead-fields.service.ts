@@ -3,13 +3,18 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { FieldCollection, FieldType, type Prisma } from '@prisma/client';
+import { FieldCollection, type Prisma } from '@prisma/client';
 
 import {
   isUniqueConstraintViolation,
   type UniqueConstraint,
 } from '../../../core/database/prisma-errors';
 import { PrismaService } from '../../../core/database/prisma.service';
+import {
+  FIELD_ORDER,
+  newField,
+  refuseStrayOptions,
+} from '../../fields/field-definitions';
 import type { CreateLeadFieldDTO } from './dto/create-lead-field.dto';
 import type { UpdateLeadFieldDTO } from './dto/update-lead-field.dto';
 import { LEAD_WHY_KEY } from './lead-system-fields';
@@ -27,9 +32,6 @@ const LEAD_FIELD_SELECT = {
   position: true,
 } satisfies Prisma.FieldDefinitionSelect;
 
-const OPTIONS_ON_NON_SELECT_MESSAGE =
-  'options are only allowed on select fields';
-
 // One key per collection per organization. The database settles it, so two
 // requests racing on the same key cannot both win.
 const LEAD_FIELD_KEY_CONSTRAINT: UniqueConstraint = {
@@ -45,7 +47,7 @@ export class LeadFieldsService {
     return this.prisma.fieldDefinition.findMany({
       where: { organizationId, collection: FieldCollection.lead },
       select: LEAD_FIELD_SELECT,
-      orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      orderBy: FIELD_ORDER,
     });
   }
 
@@ -53,31 +55,15 @@ export class LeadFieldsService {
     organizationId: string,
     body: CreateLeadFieldDTO,
   ): Promise<LeadField> {
-    if (body.type === FieldType.select && !body.options) {
-      throw new BadRequestException(['options are required on select fields']);
-    }
-    if (body.type !== FieldType.select && body.options) {
-      throw new BadRequestException([OPTIONS_ON_NON_SELECT_MESSAGE]);
-    }
-
-    const scope = { organizationId, collection: FieldCollection.lead };
-    const last = await this.prisma.fieldDefinition.findFirst({
-      where: scope,
-      select: { position: true },
-      orderBy: { position: 'desc' },
-    });
+    const data = await newField(
+      this.prisma,
+      { organizationId, collection: FieldCollection.lead },
+      body,
+    );
 
     try {
       return await this.prisma.fieldDefinition.create({
-        data: {
-          ...scope,
-          key: body.key,
-          label: body.label,
-          type: body.type,
-          options: body.options ?? [],
-          isRequired: body.isRequired ?? false,
-          position: (last?.position ?? -1) + 1,
-        },
+        data,
         select: LEAD_FIELD_SELECT,
       });
     } catch (error) {
@@ -107,9 +93,7 @@ export class LeadFieldsService {
         `${field.key} is read-only, so only its label and position can change`,
       ]);
     }
-    if (body.options !== undefined && field.type !== FieldType.select) {
-      throw new BadRequestException([OPTIONS_ON_NON_SELECT_MESSAGE]);
-    }
+    refuseStrayOptions(field.type, body.options);
     if (
       field.isSystem &&
       field.key === LEAD_WHY_KEY &&

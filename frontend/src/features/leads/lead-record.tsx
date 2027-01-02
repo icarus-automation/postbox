@@ -9,11 +9,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { titleField, type FieldValue } from '@/features/fields/fields'
 import type { LeadField } from '@/features/lead-fields/lead-fields'
 import { formatDateTime } from '@/lib/format'
 import { LeadChannelBadge, LeadStatusOption } from './lead-badges'
 import { LeadFieldValue } from './lead-field-value'
-import { isEmptyValue, STATUS_KEY, titleField, type Lead, type LeadValue } from './leads'
+import { isEmptyValue, STATUS_KEY, type Lead } from './leads'
 
 /**
  * Long text shorter than this is a word or two. It reads as a row in the details, not as a
@@ -21,7 +22,7 @@ import { isEmptyValue, STATUS_KEY, titleField, type Lead, type LeadValue } from 
  */
 const PASSAGE_MIN_LENGTH = 24
 
-function isPassage(field: LeadField, value: LeadValue | undefined): value is string {
+function isPassage(field: LeadField, value: FieldValue | undefined): value is string {
   return (
     field.type === 'long_text' &&
     typeof value === 'string' &&
@@ -203,6 +204,6 @@ function Submissions({ lead, fields }: Pick<LeadRecordProps, 'lead' | 'fields'>)
   )
 }
 
-function isBlank(value: LeadValue | undefined): boolean {
+function isBlank(value: FieldValue | undefined): boolean {
   return String(value ?? '').trim() === ''
 }

@@ -2,32 +2,20 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useEffect, useId, useState } from 'react'
-import { Controller, useForm, type Control, type UseFormRegister } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { ErrorAlert } from '@/components/error-alert'
-import { FormField, type ControlProps } from '@/components/form-field'
+import { FormField } from '@/components/form-field'
 import { PendingButton } from '@/components/pending-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
+import { OptionSelect, TextControl } from '@/features/fields/field-controls'
+import { hasHalfDate, isRetiredOption } from '@/features/fields/field-values'
+import { withFieldLabels } from '@/features/fields/fields'
 import type { LeadField } from '@/features/lead-fields/lead-fields'
 import { errorMessage } from '@/lib/api'
-import {
-  changedValues,
-  formValues,
-  valuesSchema,
-  withFieldLabels,
-  type FormValues,
-} from './lead-values-form'
-import { isRetiredOption, type Lead } from './leads'
+import { changedValues, formValues, valuesSchema, type FormValues } from './lead-values-form'
+import type { Lead } from './leads'
 import { saveLeadValues } from './leads-api'
 
 interface LeadEditFormProps {
@@ -61,7 +49,7 @@ export function LeadEditForm({ lead, fields: currentFields, onClose }: LeadEditF
     setFailure(null)
 
     // The browser reports a half-typed date as empty, which would clear the value.
-    const halfDate = fields.find((field) => field.type === 'date' && hasBadInput(field))
+    const halfDate = fields.find((field) => hasHalfDate(field, controlId(field)))
     if (halfDate) {
       setError(halfDate.key, { message: 'Enter the whole date.' }, { shouldFocus: true })
       return
@@ -129,17 +117,26 @@ export function LeadEditForm({ lead, fields: currentFields, onClose }: LeadEditF
                 error={errors[field.key]?.message}
               >
                 {(controlProps) =>
-                  field.type === 'select' ? (
-                    <OptionSelect
-                      field={field}
+                  field.type === 'select' || field.type === 'boolean' ? (
+                    <Controller
                       control={control}
-                      controlProps={controlProps}
-                      retired={retired}
-                      // A required field that holds a value cannot go back to empty.
-                      clearable={!(field.isRequired && value !== null)}
+                      name={field.key}
+                      render={({ field: { ref, value: picked, onChange, onBlur } }) => (
+                        <OptionSelect
+                          field={field}
+                          controlProps={controlProps}
+                          ref={ref}
+                          value={picked}
+                          onChange={onChange}
+                          onBlur={onBlur}
+                          retired={retired}
+                          // A required field that holds a value cannot go back to empty.
+                          clearable={!(field.isRequired && value !== null)}
+                        />
+                      )}
                     />
                   ) : (
-                    <TextControl field={field} register={register} controlProps={controlProps} />
+                    <TextControl type={field.type} {...controlProps} {...register(field.key)} />
                   )
                 }
               </FormField>
@@ -162,82 +159,4 @@ export function LeadEditForm({ lead, fields: currentFields, onClose }: LeadEditF
 
 function controlId(field: LeadField): string {
   return `lead-value-${field.key}`
-}
-
-function hasBadInput(field: LeadField): boolean {
-  const input = document.getElementById(controlId(field))
-  return input instanceof HTMLInputElement && input.validity.badInput
-}
-
-interface TextControlProps {
-  field: LeadField
-  register: UseFormRegister<FormValues>
-  controlProps: ControlProps
-}
-
-function TextControl({ field, register, controlProps }: TextControlProps) {
-  const props = { ...controlProps, ...register(field.key) }
-
-  switch (field.type) {
-    case 'long_text':
-      return <Textarea rows={4} {...props} />
-    case 'number':
-      // A number input hands back an empty value for text it cannot read, which would clear
-      // the field without a word. This one keeps the text, so the form can say what is wrong.
-      return <Input type="text" inputMode="decimal" {...props} />
-    case 'url':
-      return <Input type="url" {...props} />
-    case 'date':
-      return <Input type="date" {...props} />
-    default:
-      return <Input type="text" {...props} />
-  }
-}
-
-/** Stands for no value, because an item in this select cannot have an empty one. */
-const NOT_SET = '__not_set__'
-
-interface OptionSelectProps {
-  field: LeadField
-  control: Control<FormValues>
-  controlProps: ControlProps
-  /** The option the lead holds that the field no longer offers. */
-  retired: string | null
-  clearable: boolean
-}
-
-function OptionSelect({ field, control, controlProps, retired, clearable }: OptionSelectProps) {
-  return (
-    <Controller
-      control={control}
-      name={field.key}
-      render={({ field: { ref, value, onChange, onBlur } }) => (
-        <Select
-          value={value}
-          onValueChange={(next) => onChange(next === NOT_SET ? '' : next)}
-          onOpenChange={(open) => {
-            if (!open) onBlur()
-          }}
-        >
-          <SelectTrigger ref={ref} className="w-full" {...controlProps}>
-            <SelectValue placeholder="Not set" />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {clearable && <SelectItem value={NOT_SET}>Not set</SelectItem>}
-            {retired !== null && (
-              // Listed so the control matches the lead. Nobody can pick it again.
-              <SelectItem value={retired} disabled>
-                {retired} (retired)
-              </SelectItem>
-            )}
-            {field.options.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-    />
-  )
 }

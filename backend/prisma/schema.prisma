@@ -88,6 +88,11 @@ model Organization {
   tags             Tag[]
   media            Media[]
   blogAccess       BlogAccess?
+  testimonials     Testimonial[]
+  // How the testimonials are listed, in the app and on the website.
+  testimonialOrder ListOrder         @default(newest) @map("testimonial_order")
+  collections      Collection[]
+  entries          CollectionEntry[]
   integrationKey   IntegrationKey?
 
   @@map("organizations")
@@ -131,6 +136,7 @@ model RateLimit {
 
   @@map("rate_limits")
 }
+
 // Owned by the Better Auth API key plugin. Field names are the plugin's; the
 // column names are the ones the table already had. `referenceId` is the owning
 // organization, because the plugin is configured with references: "organization".
@@ -164,7 +170,8 @@ model ApiKey {
   @@map("api_keys")
 }
 
-// The record types whose attributes are described by field definitions.
+// The built-in record types whose attributes are described by field definitions. An
+// organization's own are rows in `collections`.
 enum FieldCollection {
   lead
 
@@ -179,28 +186,40 @@ enum FieldType {
   url
   date
   datetime
+  email
+  boolean
+  // Collections only. The value is the id of a media row.
+  image
 
   @@map("field_type")
 }
 
+// A field belongs to a built-in set (`collection`) or to one of the organization's
+// own collections (`collectionId`). A check constraint holds it to exactly one.
 model FieldDefinition {
-  id             String          @id @default(uuid(7))
-  organizationId String          @map("organization_id")
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  collection     FieldCollection
-  key            String
-  label          String
-  type           FieldType
-  options        String[]        @default([])
-  isRequired     Boolean         @default(false) @map("is_required")
-  isReadOnly     Boolean         @default(false) @map("is_read_only")
-  isSystem       Boolean         @default(false) @map("is_system")
-  position       Int
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
-  leadValues     LeadValue[]
+  id               String                 @id @default(uuid(7))
+  organizationId   String                 @map("organization_id")
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  collection       FieldCollection?
+  collectionId     String?                @map("collection_id")
+  customCollection Collection?            @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  key              String
+  label            String
+  type             FieldType
+  options          String[]               @default([])
+  isRequired       Boolean                @default(false) @map("is_required")
+  // No two entries of a collection share a value. Lead fields never set it.
+  isUnique         Boolean                @default(false) @map("is_unique")
+  isReadOnly       Boolean                @default(false) @map("is_read_only")
+  isSystem         Boolean                @default(false) @map("is_system")
+  position         Int
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+  leadValues       LeadValue[]
+  entryValues      CollectionEntryValue[]
 
   @@unique([organizationId, collection, key])
+  @@unique([collectionId, key])
   @@index([organizationId, collection, position])
   @@map("field_definitions")
 }
@@ -349,6 +368,9 @@ model Media {
   storageKey     String       @unique @map("storage_key")
   contentType    String       @map("content_type")
   byteSize       Int          @map("byte_size")
+  // In pixels, as the browser that uploaded it measured them. Null when it did not say.
+  width          Int?
+  height         Int?
   alt            String
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
@@ -370,9 +392,113 @@ model BlogAccess {
   @@map("blog_access")
 }
 
-// The one key a website uses to read published posts and send leads. It is kept as
-// is, not hashed, because the Developers page shows it and it is safe in website
-// code. Rotating replaces `key`, which cuts the old one off at once.
+enum TestimonialStatus {
+  draft
+  published
+  archived
+
+  @@map("testimonial_status")
+}
+
+model Testimonial {
+  id             String            @id @default(uuid(7))
+  organizationId String            @map("organization_id")
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Plain text, line breaks included. Nothing in it is read as markup.
+  quote          String
+  name           String
+  // The line under the name: a role, a company or a publication.
+  affiliation    String?
+  sourceUrl      String?           @map("source_url")
+  status         TestimonialStatus @default(draft)
+  // Set while it is published and null otherwise.
+  publishedAt    DateTime?         @map("published_at")
+  // Its place while the organization orders testimonials by hand.
+  position       Int               @default(0)
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  @@index([organizationId, status, updatedAt])
+  @@index([organizationId, status, publishedAt])
+  @@map("testimonials")
+}
+
+// Newest first by publish time, or the order people dragged things into.
+enum ListOrder {
+  newest
+  manual
+
+  @@map("list_order")
+}
+
+// A content type an organization defined for itself. `key` is in its public URL, so
+// it never changes, and neither does `order`.
+model Collection {
+  id             String            @id @default(uuid(7))
+  organizationId String            @map("organization_id")
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  key            String
+  name           String
+  order          ListOrder
+  fields         FieldDefinition[]
+  entries        CollectionEntry[]
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  @@unique([organizationId, key])
+  @@map("collections")
+}
+
+enum EntryStatus {
+  draft
+  published
+  archived
+
+  @@map("entry_status")
+}
+
+model CollectionEntry {
+  id             String                 @id @default(uuid(7))
+  organizationId String                 @map("organization_id")
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  collectionId   String                 @map("collection_id")
+  // Only an empty collection can be deleted.
+  collection     Collection             @relation(fields: [collectionId], references: [id], onDelete: Restrict)
+  values         CollectionEntryValue[]
+  status         EntryStatus            @default(draft)
+  // Set while it is published and null otherwise.
+  publishedAt    DateTime?              @map("published_at")
+  // Its place in a manual collection. A new entry goes last.
+  position       Int
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([collectionId, status, publishedAt])
+  @@index([collectionId, position])
+  @@map("collection_entries")
+}
+
+// One row per filled field. Deleting a field definition deletes its values.
+model CollectionEntryValue {
+  entryId   String          @map("entry_id")
+  entry     CollectionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  fieldId   String          @map("field_id")
+  field     FieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value     Json
+  // A hash of the value while its field is unique, and null otherwise. Nulls never
+  // clash, so the index below only holds unique fields to it.
+  uniqueKey String?         @map("unique_key")
+
+  @@id([entryId, fieldId])
+  @@unique([fieldId, uniqueKey])
+  @@map("collection_entry_values")
+}
+
+// The one key a website uses to read published posts, testimonials and collection
+// entries, and send leads. It is kept as is, not hashed, because the Developers page
+// shows it and it is safe in website code. Rotating replaces `key`, which cuts the
+// old one off at once.
 model IntegrationKey {
   organizationId String       @id @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

@@ -46,6 +46,10 @@ list the app's address in `CORS_ALLOWED_ORIGINS`.
   `ApiError`. A 401 anywhere but `/auth/` sends the person to sign in.
 - `src/features/shell` is the frame around every signed-in screen: the sidebar, and on phones
   the top bar, its menu and the bottom bar.
+- `src/features/fields` has the field types, the form that defines a field and the controls that
+  fill one in. Lead fields and collections both use it.
+- `src/features/publishing` has what testimonials and collection entries share: the states, the
+  row menu and saving a dragged order.
 - `src/components/page.tsx` has the page frame and header that every screen starts with.
 - `src/components/ui` has the shadcn/ui components, without the parts the app does not use. Some
   have small edits, so do not let the shadcn CLI overwrite them.
@@ -69,6 +73,7 @@ The browser uploads images straight to the R2 bucket, so the bucket's CORS rule 
 from this app's address.
 
 Allow `GET` too. The API has no way to change an image's alt text, so the editor stores the
-picture again with the new text when the post is saved. For a picture from an earlier visit it
-has to read the file back first. Without `GET`, the rest of the post is saved, and the editor asks
-for the same file again.
+picture again with the new text when the post or the collection entry is saved. For a picture
+from an earlier visit it has to read the file back first. Without `GET`, the rest of a post is
+saved, and the editor asks for the same file again. An entry is not saved until the picture can
+be read.

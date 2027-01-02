@@ -28,10 +28,17 @@ describe('settings home', () => {
 
   it('shows every section to an owner', async () => {
     renderApp('/settings')
-    expect(await sections()).toEqual(['General', 'Website', 'Blog', 'Leads', 'Advanced'])
+    expect(await sections()).toEqual([
+      'General',
+      'Website',
+      'Blog',
+      'Leads',
+      'Collections',
+      'Advanced',
+    ])
   })
 
-  it('hides Website and Advanced from a member', async () => {
+  it('hides Website, Collections and Advanced from a member', async () => {
     api.on('GET /workspaces/admission', admittedAs('member'))
     renderApp('/settings')
     expect(await sections()).toEqual(['General', 'Blog', 'Leads'])
@@ -167,6 +174,22 @@ describe('lead fields', () => {
       isRequired: false,
     })
     expect(await screen.findByRole('row', { name: /Number of seats/ })).toBeInTheDocument()
+  })
+
+  it('offers email and yes/no, and leaves images to collections', async () => {
+    const { user, dialog } = await openDialog()
+    await user.click(within(dialog).getByLabelText('Type'))
+    const types = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(types).toEqual([
+      'Text',
+      'Long text',
+      'Number',
+      'Select',
+      'URL',
+      'Email',
+      'Yes/no',
+      'Date',
+    ])
   })
 
   it('opens Advanced when the key is the problem', async () => {

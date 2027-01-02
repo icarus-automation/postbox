@@ -15,7 +15,8 @@ import {
 } from '@/components/ui/sidebar'
 import { useAdmitted, useIsEditor, workspaceName } from '@/features/auth/admission'
 import { initials } from '@/lib/initials'
-import { BLOG, DEVELOPERS, LEADS, SETTINGS } from './nav-items'
+import { CollectionsNav } from './collections-nav'
+import { BLOG, DEVELOPERS, LEADS, SETTINGS, TESTIMONIALS } from './nav-items'
 import { SignOutButton } from './sign-out-button'
 import { WorkspaceAvatar } from './workspace-avatar'
 
@@ -46,6 +47,8 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 <NavItem {...BLOG} />
+                <NavItem {...TESTIMONIALS} />
+                <CollectionsNav />
                 <NavItem {...LEADS} />
               </SidebarMenu>
             </SidebarGroupContent>

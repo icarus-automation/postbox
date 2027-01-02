@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
 import {
   isUniqueConstraintViolation,
@@ -30,8 +31,13 @@ type MediaRow = {
   storageKey: string;
   contentType: string;
   byteSize: number;
+  width: number | null;
+  height: number | null;
   alt: string;
 };
+
+/** An image with its size in pixels, or null where the upload did not say. */
+export type SizedMedia = MediaRef & { width: number | null; height: number | null };
 
 @Injectable()
 export class MediaService {
@@ -67,7 +73,7 @@ export class MediaService {
 
   async confirm(
     organizationId: string,
-    input: { storageKey: string; alt: string },
+    input: { storageKey: string; alt: string; width?: number; height?: number },
   ): Promise<MediaRef | null> {
     const alt = input.alt?.trim() ?? '';
     if (alt.length < 1 || alt.length > 500) {
@@ -100,6 +106,8 @@ export class MediaService {
           storageKey: input.storageKey,
           contentType: object.contentType,
           byteSize: object.byteSize,
+          width: input.width,
+          height: input.height,
           alt,
         },
       });
@@ -122,6 +130,25 @@ export class MediaService {
       throw new DraftRejected('Image was not found');
     }
     return new Map(rows.map((row) => [row.id as MediaId, this.toRef(row)]));
+  }
+
+  // The ones the organization has. An id that is not among them is left out. `db` lets
+  // a caller read inside its own transaction.
+  async findMedia(
+    organizationId: string,
+    ids: readonly string[],
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Map<string, SizedMedia>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db.media.findMany({
+      where: { organizationId, id: { in: [...new Set(ids)] } },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        { ...this.toRef(row), width: row.width, height: row.height },
+      ]),
+    );
   }
 
   toRef(row: MediaRow): MediaRef {

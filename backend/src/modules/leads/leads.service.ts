@@ -3,6 +3,7 @@ import { LeadChannel, Prisma } from '@prisma/client';
 
 import type { PaginatedResponse } from '../../common/responses/paginated-api.response';
 import { PrismaService } from '../../core/database/prisma.service';
+import type { FieldValue } from '../fields/types/fields.types';
 import type { CreateLeadDTO } from './dto/create-lead.dto';
 import type { FilterLeadsDTO } from './dto/filter-leads.dto';
 import type { UpdateLeadValuesDTO } from './dto/update-lead-values.dto';
@@ -21,11 +22,7 @@ import {
   parseLeadLookup,
   parseLeadValues,
 } from './lead-values';
-import type {
-  LeadField,
-  LeadFieldValue,
-  OrganizationLead,
-} from './types/leads.types';
+import type { LeadField, OrganizationLead } from './types/leads.types';
 
 const LEAD_SELECT = {
   id: true,
@@ -48,14 +45,14 @@ type SetValues = LeadValueChanges['set'];
 
 // Email matches in any case and phone on its digits alone, so spacing and
 // punctuation never hide a repeat. A value that cannot be either matches nothing.
-function emailMatchKey(value: LeadFieldValue): string | null {
+function emailMatchKey(value: FieldValue): string | null {
   const email = String(value).trim().toLowerCase();
   return email.includes('@') ? email : null;
 }
 
 const PHONE_MIN_DIGITS = 7;
 
-function phoneMatchKey(value: LeadFieldValue): string | null {
+function phoneMatchKey(value: FieldValue): string | null {
   const digits = String(value).replace(/\D/g, '');
   return digits.length >= PHONE_MIN_DIGITS ? digits : null;
 }
@@ -99,7 +96,7 @@ function toOrganizationLead(
   const stored = new Map(
     lead.values.map(({ fieldId, value }) => [
       fieldId,
-      value as LeadFieldValue,
+      value as FieldValue,
     ]),
   );
 
@@ -124,7 +121,7 @@ function toOrganizationLead(
     submissions: lead.submissions.map((submission) => ({
       id: submission.id,
       channel: submission.channel,
-      values: submission.values as Record<string, LeadFieldValue>,
+      values: submission.values as Record<string, FieldValue>,
       createdAt: submission.createdAt,
     })),
     isArchived: lead.isArchived,

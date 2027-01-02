@@ -254,6 +254,30 @@ describe('editing details', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus()
   })
 
+  it('reads and saves an email and a yes/no field of the organization', async () => {
+    const custom = { options: [], isRequired: false, isReadOnly: false, isSystem: false }
+    api.on('GET /leads/fields', [
+      ...FIELDS,
+      { ...custom, id: 'f1', key: 'billing', label: 'Billing', type: 'email', position: 20 },
+      { ...custom, id: 'f2', key: 'isPartner', label: 'Partner', type: 'boolean', position: 21 },
+    ])
+    api.on('PATCH /leads/lead-1', leadWith({ billing: 'pay@example.com', isPartner: false }))
+    const { user, form, save } = await edit(leadWith({ billing: null, isPartner: true }))
+
+    await user.type(within(form).getByLabelText('Billing'), 'pay@')
+    await save()
+    expect(await within(form).findByText(/^Enter an email address/)).toBeInTheDocument()
+    await user.type(within(form).getByLabelText('Billing'), 'example.com')
+    expect(within(form).getByLabelText('Partner')).toHaveTextContent('Yes')
+    await pick(user, 'Partner', 'No')
+    await save()
+
+    expect(await screen.findByText('Changes saved')).toBeInTheDocument()
+    expect(saves()[0]?.body).toEqual({ values: { billing: 'pay@example.com', isPartner: false } })
+    expect(details()).toHaveTextContent('Billingpay@example.com')
+    expect(details()).toHaveTextContent('PartnerNo')
+  })
+
   it('makes no request when nothing changed', async () => {
     const { save } = await edit()
     await save()

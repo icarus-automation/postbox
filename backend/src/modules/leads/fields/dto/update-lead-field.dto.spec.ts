@@ -18,9 +18,13 @@ describe('UpdateLeadFieldDTO', () => {
   });
 
   it('refuses null instead of reading it as omitted', async () => {
-    await expect(
-      errorsFor({ label: null, isRequired: null, options: null, position: null }),
-    ).resolves.toEqual(['label', 'isRequired', 'options', 'position']);
+    const refused = await errorsFor({
+      label: null,
+      isRequired: null,
+      options: null,
+      position: null,
+    });
+    expect(refused.sort()).toEqual(['isRequired', 'label', 'options', 'position']);
   });
 
   it('never accepts a new key or type', async () => {

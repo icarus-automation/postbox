@@ -1,7 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { json, mockApi } from '@/test/api-mock'
-import { ADMITTED, admittedAs, FIELDS, leadPage, leadWith, SIGNED_OUT } from '@/test/fixtures'
+import {
+  ADMITTED,
+  admittedAs,
+  FIELDS,
+  leadPage,
+  leadWith,
+  SIGNED_OUT,
+  TEAM,
+} from '@/test/fixtures'
 import { renderApp } from '@/test/render-app'
 
 function admittedApi(admission: unknown = ADMITTED) {
@@ -12,6 +20,7 @@ function admittedApi(admission: unknown = ADMITTED) {
     'GET /integration-key': { key: 'pk_live' },
     'GET /api-keys': [],
     'GET /blog/categories': [],
+    'GET /collections': [TEAM],
     'GET /blog/tags': [],
     'POST /auth/sign-out': {},
     'POST /auth/sign-in/email': {},
@@ -72,10 +81,14 @@ describe('the app shell', () => {
     ['/leads', 'Leads | Postbox'],
     ['/blog', 'Blog | Postbox'],
     ['/blog/post-1', 'Post | Postbox'],
+    ['/testimonials', 'Testimonials | Postbox'],
+    ['/collections/team', 'Collection | Postbox'],
     ['/developers', 'Developers | Postbox'],
     ['/settings', 'Settings | Postbox'],
     ['/settings/organization', 'Organization | Postbox'],
     ['/settings/lead-fields', 'Lead fields | Postbox'],
+    ['/settings/collections', 'Collections | Postbox'],
+    ['/settings/collections/team', 'Collection settings | Postbox'],
     ['/settings/categories', 'Categories | Postbox'],
     ['/settings/tags', 'Tags | Postbox'],
     ['/settings/integration-key', 'Integration key | Postbox'],
@@ -95,7 +108,7 @@ describe('the app shell', () => {
     await waitFor(() => expect(document.title).toBe('Sign in | Postbox'))
   })
 
-  it('links to Blog, Leads and Settings on phones, which have no sidebar', async () => {
+  it('links to Blog, Testimonials, Leads and Settings on phones, which have no sidebar', async () => {
     admittedApi()
     renderApp('/leads')
     // jsdom applies no CSS, so the phone links and the sidebar are both here. The phone's come
@@ -108,6 +121,7 @@ describe('the app shell', () => {
     )
     expect(links[0]).toEqual([
       ['Blog', '/blog'],
+      ['Testimonials', '/testimonials'],
       ['Leads', '/leads'],
       ['Settings', '/settings'],
     ])

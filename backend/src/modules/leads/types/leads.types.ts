@@ -1,5 +1,7 @@
 import type { FieldDefinition, LeadChannel } from '@prisma/client';
 
+import type { FieldValue } from '../../fields/types/fields.types';
+
 export type LeadField = Pick<
   FieldDefinition,
   | 'id'
@@ -13,14 +15,12 @@ export type LeadField = Pick<
   | 'position'
 >;
 
-export type LeadFieldValue = string | number;
-
 // A later submission from the same email or phone, kept on the lead it matched.
 export type LeadSubmissionRecord = {
   id: string;
   channel: LeadChannel;
   // The values as sent, keyed by field key. Only the keys that were sent.
-  values: Record<string, LeadFieldValue>;
+  values: Record<string, FieldValue>;
   createdAt: Date;
 };
 
@@ -32,7 +32,7 @@ export type OrganizationLead = {
   // An agent lead whose person has since sent the website form.
   nowInbound: boolean;
   // Every lead field key, in field order, with null where the lead has no value.
-  values: Record<string, LeadFieldValue | null>;
+  values: Record<string, FieldValue | null>;
   // Later submissions attached to this lead, oldest first.
   submissions: LeadSubmissionRecord[];
   // Out of the inbox, but still holding the status it reached.

@@ -155,8 +155,8 @@ function Connection({ slug }: { slug: string }) {
             <h2 id="developers-connection">Connection</h2>
           </CardTitle>
           <CardDescription>
-            The integration key reads published posts and sends leads, and nothing else, so it is
-            safe in website code. To replace it,{' '}
+            The integration key reads published posts, testimonials and entries, sends leads, and nothing
+            else, so it is safe in website code. To replace it,{' '}
             <Link
               to="/settings/integration-key"
               className="text-foreground underline underline-offset-4"

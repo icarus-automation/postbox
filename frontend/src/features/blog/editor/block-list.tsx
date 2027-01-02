@@ -1,24 +1,8 @@
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type Announcements,
-  type DragEndEvent,
-  type Modifier,
-  type UniqueIdentifier,
-} from '@dnd-kit/core'
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
+import { useSortable } from '@dnd-kit/sortable'
 import { cn } from 'cn'
-import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { memo, useEffect, useRef, useState } from 'react'
+import { DragHandle, SortableList } from '@/components/sortable'
 import { Button } from '@/components/ui/button'
 import { blankBlock, savedAnchor } from '../post-document'
 import { insertBlock, moveBlock, refusedAnchor, removeBlock, type PostDraft } from '../post-draft'
@@ -26,9 +10,6 @@ import { MAX_BLOCKS, type Block, type BlockKind } from '../posts'
 import { BlockFields, type Edit, type PostHistory } from './block-fields'
 import { BLOCK_KINDS } from './block-kinds'
 import { InsertBlock } from './insert-block'
-
-/** Blocks only move up and down. */
-const vertically: Modifier = ({ transform }) => ({ ...transform, x: 0 })
 
 interface BlockListProps {
   draft: PostDraft
@@ -40,11 +21,6 @@ interface BlockListProps {
 export function BlockList({ draft, edit, history }: BlockListProps) {
   const { blocks } = draft.content
   const [freshId, setFreshId] = useState<string | null>(null)
-  const sensors = useSensors(
-    // A little travel first, so a click on the handle is not a drag.
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
   const list = useRef<HTMLElement>(null)
   const full = blocks.length >= MAX_BLOCKS
 
@@ -60,39 +36,29 @@ export function BlockList({ draft, edit, history }: BlockListProps) {
     list.current?.focus({ preventScroll: true })
   }
 
-  function drop({ active, over }: DragEndEvent) {
-    if (!over) return
-    const to = blocks.findIndex((block) => block.id === over.id)
-    edit(moveBlock(String(active.id), to))
-  }
-
   return (
     <section ref={list} aria-label="Blocks" tabIndex={-1} className="grid grid-cols-1 outline-none">
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        modifiers={[vertically]}
-        accessibility={{ announcements: announcementsFor(blocks) }}
-        onDragEnd={drop}
+      <SortableList
+        items={blocks}
+        nameOf={(block) => BLOCK_KINDS[block.kind].label}
+        onMove={(id, to) => edit(moveBlock(id, to))}
       >
-        <SortableContext items={blocks} strategy={verticalListSortingStrategy}>
-          {blocks.map((block, index) => (
-            <SortableBlock
-              key={block.id}
-              block={block}
-              index={index}
-              count={blocks.length}
-              edit={edit}
-              history={history}
-              fresh={block.id === freshId}
-              savedAnchor={savedAnchor(draft.saved, block.id)}
-              anchorRefusal={refusedAnchor(draft, block)}
-              onInsert={full ? null : insert}
-              onRemove={remove}
-            />
-          ))}
-        </SortableContext>
-      </DndContext>
+        {blocks.map((block, index) => (
+          <SortableBlock
+            key={block.id}
+            block={block}
+            index={index}
+            count={blocks.length}
+            edit={edit}
+            history={history}
+            fresh={block.id === freshId}
+            savedAnchor={savedAnchor(draft.saved, block.id)}
+            anchorRefusal={refusedAnchor(draft, block)}
+            onInsert={full ? null : insert}
+            onRemove={remove}
+          />
+        ))}
+      </SortableList>
 
       <div className="grid gap-3 pt-4">
         {blocks.length === 0 && (
@@ -192,19 +158,12 @@ function SortableBlock({
         )}
       >
         <div className="flex items-center gap-1 border-b px-2 py-1.5">
-          <Button
+          <DragHandle
             ref={setActivatorNodeRef}
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
-            title="Drag to move"
+            name={place}
             {...attributes}
             {...listeners}
-            aria-label={`Drag ${place}`}
-          >
-            <GripVertical aria-hidden="true" />
-          </Button>
+          />
           <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <Icon aria-hidden="true" className="size-3.5" />
             {label}
@@ -262,22 +221,3 @@ function SortableBlock({
 
 /** A long post has many editors, and a drag or a keystroke touches one of them. */
 const MemoFields = memo(BlockFields)
-
-/** What a screen reader hears during a drag. The library's own words would read out the ids. */
-function announcementsFor(blocks: Block[]): Announcements {
-  const name = (id: UniqueIdentifier) => {
-    const block = blocks.find((other) => other.id === id)
-    return block ? BLOCK_KINDS[block.kind].label : 'Block'
-  }
-  const place = (id: UniqueIdentifier) =>
-    `${blocks.findIndex((block) => block.id === id) + 1} of ${blocks.length}`
-
-  return {
-    onDragStart: ({ active }) => `Picked up ${name(active.id)}, at ${place(active.id)}.`,
-    onDragOver: ({ active, over }) =>
-      over ? `${name(active.id)} moved to ${place(over.id)}.` : undefined,
-    onDragEnd: ({ active, over }) =>
-      over ? `${name(active.id)} dropped at ${place(over.id)}.` : `${name(active.id)} dropped.`,
-    onDragCancel: ({ active }) => `${name(active.id)} stays at ${place(active.id)}.`,
-  }
-}

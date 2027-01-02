@@ -1,8 +1,11 @@
 import type { Admission, Admitted, MemberRole, Onboarding } from '@/features/auth/admission'
 import type { Term } from '@/features/blog-terms/blog-terms'
 import type { EditorPost, MediaRef, PostPage, PostSummary } from '@/features/blog/posts'
+import type { Collection, CollectionField } from '@/features/collections/collections'
+import type { Entry, EntryPage } from '@/features/collections/entries'
 import type { LeadField } from '@/features/lead-fields/lead-fields'
 import type { Lead, LeadPage, LeadValues } from '@/features/leads/leads'
+import type { Testimonial, TestimonialPage } from '@/features/testimonials/testimonials'
 
 export const SIGNED_OUT: Admission = { phase: 'signed-out' }
 
@@ -180,4 +183,79 @@ export function postPage(
   meta: Partial<PostPage['meta']> = {},
 ): PostPage {
   return { data, meta: { total: data.length, page: 1, limit: 20, lastPage: 1, ...meta } }
+}
+
+export function testimonial(rest: Partial<Testimonial> = {}): Testimonial {
+  return {
+    id: 'testimonial-1',
+    status: 'draft',
+    quote: 'It feels less like a unit and more like a home.',
+    name: 'Samantha Hayes',
+    affiliation: 'One-bedroom resident',
+    sourceUrl: null,
+    publishedAt: null,
+    updatedAt: '2026-12-01T09:30:00.000Z',
+    ...rest,
+  }
+}
+
+export function testimonialPage(
+  data: Testimonial[] = [testimonial()],
+  meta: Partial<TestimonialPage['meta']> = {},
+): TestimonialPage {
+  return { data, meta: { total: data.length, page: 1, limit: 20, lastPage: 1, ...meta } }
+}
+
+function collectionField(
+  key: string,
+  label: string,
+  rest: Partial<CollectionField> = {},
+): Omit<CollectionField, 'position'> {
+  return {
+    id: `field-${key}`,
+    key,
+    label,
+    type: 'text',
+    options: [],
+    isRequired: false,
+    isUnique: false,
+    ...rest,
+  }
+}
+
+/** A collection in manual order, with a field for each kind of control. */
+export const TEAM: Collection = {
+  id: 'collection-1',
+  key: 'team',
+  name: 'Team',
+  order: 'manual',
+  fields: [
+    collectionField('name', 'Name', { isRequired: true }),
+    collectionField('email', 'Email', { type: 'email', isUnique: true }),
+    collectionField('photo', 'Photo', { type: 'image' }),
+    collectionField('isRemote', 'Remote', { type: 'boolean' }),
+    collectionField('office', 'Office', { type: 'select', options: ['Cebu', 'Manila'] }),
+  ].map((item, position) => ({ ...item, position })),
+  entryCount: 2,
+}
+
+export function entry(name: string, rest: Partial<Entry> = {}): Entry {
+  return {
+    id: `entry-${name.toLowerCase()}`,
+    status: 'draft',
+    publishedAt: null,
+    updatedAt: '2026-12-01T09:30:00.000Z',
+    values: {
+      name,
+      email: `${name.toLowerCase()}@example.com`,
+      photo: null,
+      isRemote: true,
+      office: null,
+    },
+    ...rest,
+  }
+}
+
+export function entryPage(data: Entry[], meta: Partial<EntryPage['meta']> = {}): EntryPage {
+  return { data, meta: { total: data.length, page: 1, limit: 500, lastPage: 1, ...meta } }
 }

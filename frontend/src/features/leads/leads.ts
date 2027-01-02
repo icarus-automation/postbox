@@ -1,8 +1,7 @@
-import type { LeadField, LeadFieldType } from '@/features/lead-fields/lead-fields'
+import { titleField, type FieldType, type FieldValue } from '@/features/fields/fields'
+import type { LeadField } from '@/features/lead-fields/lead-fields'
 
-/** `number` fields hold numbers, every other type holds text, and an unset field holds null. */
-export type LeadValue = string | number | null
-export type LeadValues = Record<string, LeadValue>
+export type LeadValues = Record<string, FieldValue>
 
 /** How a lead came in: the website form, or an agent using an admin API key. */
 export type LeadChannel = 'form' | 'agent'
@@ -52,13 +51,8 @@ export function leadStatus(lead: Lead): string | null {
   return typeof status === 'string' ? status : null
 }
 
-export function isEmptyValue(value: LeadValue | undefined): value is null | undefined | '' {
+export function isEmptyValue(value: FieldValue | undefined): value is null | undefined | '' {
   return value === undefined || value === null || value === ''
-}
-
-/** The field that names a lead, which is the first text field. */
-export function titleField(fields: readonly LeadField[]): LeadField | null {
-  return fields.find((field) => field.type === 'text') ?? null
 }
 
 export function leadTitle(lead: Lead, fields: readonly LeadField[]): string {
@@ -78,13 +72,16 @@ export function fieldsFor(lead: Lead, fields: readonly LeadField[]): LeadField[]
   })
 }
 
-/** True for a select value the field no longer offers. Leads that hold one keep it. */
-export function isRetiredOption(field: LeadField, value: LeadValue): value is string {
-  return field.type === 'select' && typeof value === 'string' && !field.options.includes(value)
-}
-
 /** The types that fit a table cell. Long text and links wait until someone picks them. */
-const SHORT_TYPES: readonly LeadFieldType[] = ['text', 'select', 'number', 'date', 'datetime']
+const SHORT_TYPES: readonly FieldType[] = [
+  'text',
+  'select',
+  'number',
+  'email',
+  'boolean',
+  'date',
+  'datetime',
+]
 
 const DEFAULT_COLUMN_LIMIT = 5
 

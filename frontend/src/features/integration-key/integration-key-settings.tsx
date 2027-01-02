@@ -29,7 +29,7 @@ export function IntegrationKeySettings() {
     <SettingsPage
       narrow
       title="Integration key"
-      description="The one key your website uses to read published posts and send leads. It cannot read your leads or change anything, so it is safe in website code."
+      description="The one key your website uses to read published posts, testimonials and entries and send leads. It cannot read your leads or change anything, so it is safe in website code."
     >
       <KeyPanel />
     </SettingsPage>
@@ -141,7 +141,7 @@ function CreateKey() {
           </PendingButton>
         }
       >
-        Your website needs one to read posts and send leads.
+        Your website needs one to read your content and send leads.
       </EmptyState>
     </>
   )

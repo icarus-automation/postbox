@@ -55,10 +55,22 @@ export async function uploadImage(file: Blob, alt: string): Promise<MediaRef> {
 
   const image = await api<MediaRef>('/media/confirm', {
     method: 'POST',
-    body: { storageKey: ticket.storageKey, alt },
+    body: { storageKey: ticket.storageKey, alt, ...(await measure(file)) },
   })
   files.set(image.id, file)
   return image
+}
+
+/** The picture's size in pixels, or nothing when this browser cannot read the file. */
+async function measure(file: Blob): Promise<{ width: number; height: number } | null> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const { width, height } = bitmap
+    bitmap.close()
+    return { width, height }
+  } catch {
+    return null
+  }
 }
 
 /** Stored images that take the place of ones with edited alt text. */
@@ -69,12 +81,16 @@ function altEditKey(image: PostImage, alt: string): string {
 }
 
 /**
- * Stores the alt text people edited since the last save.
+ * Stores an image's new alt text, as a copy of the image to use in its place.
  *
  * The API sets an image's alt text once, when the upload is confirmed. No route changes it, and
- * confirming again gives back the old text. So the same picture is uploaded once more with the
- * new text, and the post points at that copy.
+ * confirming again gives back the old text. So the same picture is uploaded once more.
  */
+export async function storeWithAlt(image: PostImage, alt: string): Promise<MediaRef> {
+  return uploadImage(await readImage(image), alt)
+}
+
+/** Stores the alt text people edited in a post since the last save. */
 export async function storeAltEdits(
   content: PostContent,
 ): Promise<{ stored: StoredImages; failed: PostImage[] }> {
@@ -89,7 +105,7 @@ export async function storeAltEdits(
   await Promise.all(
     [...edits].map(async ([key, { image, alt }]) => {
       try {
-        stored.set(key, await uploadImage(await readImage(image), alt))
+        stored.set(key, await storeWithAlt(image, alt))
       } catch {
         failed.push(image)
       }

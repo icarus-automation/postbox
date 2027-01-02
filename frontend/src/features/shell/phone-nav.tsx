@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { useAdmitted, workspaceName } from '@/features/auth/admission'
-import { BLOG, LEADS, SETTINGS } from './nav-items'
+import { BLOG, LEADS, SETTINGS, TESTIMONIALS } from './nav-items'
 import { WorkspaceAvatar } from './workspace-avatar'
 
 /** The bar at the top on phones. Its button opens the sidebar, with the account in it. */
@@ -24,8 +24,8 @@ export function PhoneNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
     >
-      <div className="grid grid-cols-3">
-        {[BLOG, LEADS, SETTINGS].map(({ to, label, icon: Icon }) => (
+      <div className="grid grid-cols-4">
+        {[BLOG, TESTIMONIALS, LEADS, SETTINGS].map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}

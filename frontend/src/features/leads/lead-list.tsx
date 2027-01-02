@@ -6,6 +6,7 @@ import { ErrorAlert } from '@/components/error-alert'
 import { Page, PageHeader } from '@/components/page'
 import { Pagination } from '@/components/pagination'
 import { TableCard, TableSkeleton } from '@/components/table-card'
+import { titleField } from '@/features/fields/fields'
 import { leadFieldsQuery } from '@/features/lead-fields/lead-fields'
 import { errorMessage } from '@/lib/api'
 import { pageParam } from '@/lib/search-params'
@@ -13,13 +14,7 @@ import { ColumnPicker } from './column-picker'
 import { useLeadColumns } from './lead-columns'
 import { StatusFilter, ViewFilter } from './lead-filters'
 import { LeadTable } from './lead-table'
-import {
-  defaultColumnKeys,
-  STATUS_KEY,
-  statusLabel,
-  titleField,
-  WHY_LEAD_KEY,
-} from './leads'
+import { defaultColumnKeys, STATUS_KEY, statusLabel, WHY_LEAD_KEY } from './leads'
 import { leadsPageQuery } from './leads-api'
 import { DEFAULT_VIEW, VIEW_CHANNEL, type LeadView } from './leads-search'
 

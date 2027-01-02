@@ -36,5 +36,6 @@ import { TagsService } from './categories/tags.service';
     BlogWebhook,
     { provide: OBJECT_STORAGE, useClass: R2ObjectStorage },
   ],
+  exports: [BlogWebhook, MediaService],
 })
 export class BlogModule {}

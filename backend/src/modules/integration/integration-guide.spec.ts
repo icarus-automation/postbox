@@ -44,6 +44,8 @@ describe('integration guide', () => {
       'GET /public/{orgSlug}/blog/posts/{slug}',
       'GET /public/{orgSlug}/blog/categories',
       'GET /public/{orgSlug}/blog/tags',
+      'GET /public/{orgSlug}/testimonials',
+      'GET /public/{orgSlug}/collections/{key}',
       'POST /public/{orgSlug}/leads',
     ]) {
       expect(guide).toContain(route);
@@ -77,10 +79,25 @@ describe('integration guide', () => {
     }
   });
 
-  it('names the three webhook events and the signature header', () => {
-    for (const name of ['post.published', 'post.unpublished', 'post.updated', 'X-Blog-Signature']) {
+  it('names every webhook event and the signature header', () => {
+    for (const name of [
+      'post.published',
+      'post.unpublished',
+      'post.updated',
+      'testimonial.published',
+      'testimonial.unpublished',
+      'testimonial.updated',
+      'entry.published',
+      'entry.unpublished',
+      'entry.updated',
+      'X-Blog-Signature',
+    ]) {
       expect(guide).toContain(name);
     }
+  });
+
+  it('tells a site to ignore webhook types it does not handle', () => {
+    expect(guide).toContain('**Ignore a `type` you do not handle.**');
   });
 
   it('keeps to the house style: no em or en dashes', () => {

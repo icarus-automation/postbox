@@ -14,6 +14,8 @@ import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { IntegrationModule } from './modules/integration/integration.module';
 import { LeadsModule } from './modules/leads/leads.module';
 import { BlogModule } from './modules/blog/blog.module';
+import { TestimonialsModule } from './modules/testimonials/testimonials.module';
+import { CollectionsModule } from './modules/collections/collections.module';
 
 @Module({
   imports: [
@@ -25,6 +27,8 @@ import { BlogModule } from './modules/blog/blog.module';
     IntegrationModule,
     LeadsModule,
     BlogModule,
+    TestimonialsModule,
+    CollectionsModule,
   ],
   controllers: [AppController],
   providers: [

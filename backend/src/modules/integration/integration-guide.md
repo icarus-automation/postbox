@@ -1,6 +1,6 @@
 # Postbox integration guide
 
-How a website reads a Postbox blog and sends leads to a Postbox inbox. It is written for developers and for AI coding agents.
+How a website reads a Postbox blog, testimonials and collections, and sends leads to a Postbox inbox. It is written for developers and for AI coding agents.
 
 - API base URL: `{{apiBaseUrl}}`
 - This guide: `{{apiBaseUrl}}/docs/integration.md`
@@ -11,6 +11,8 @@ How a website reads a Postbox blog and sends leads to a Postbox inbox. It is wri
 **Integration key.** It starts with `pbi_`. Each organization has exactly one, made when the organization is created. It can:
 
 - read published posts, categories and tags
+- read published testimonials
+- read published entries of the collections the organization has made
 - submit leads
 
 It cannot read leads, create drafts, publish or change anything else. A route that takes an admin API key answers an integration key with `403`, and every other route answers `401`. That is why it is safe to put in website code, including a browser bundle. Send it in the `x-integration-key` header.
@@ -32,7 +34,7 @@ Owners and admins see the key on the Developers page and in Settings, Integratio
 | 400 | The query or body is invalid. `message` lists what is wrong. |
 | 401 | The key is missing or wrong, or it belongs to another organization than the slug in the path. |
 | 403 | The key is valid but its route is for admin API keys. |
-| 404 | The post does not exist or is not published. |
+| 404 | The post does not exist or is not published, or no collection has that key. |
 | 429 | Too many requests. The API allows 100 per minute per IP, and lead submit allows 10. |
 
 ## 3. Read posts
@@ -242,21 +244,133 @@ Every organization starts with these fields. Required means the call fails witho
 
 Send `email` or `phone` whenever the form has them. When either one matches a lead already in the inbox, Postbox adds the submission to that lead instead of making a second one, and the answer carries that lead's id. Email matches in any case, and phone on its digits alone.
 
-`status` and `receivedAt` are read-only and are refused if sent. The owner can add custom fields in Settings, Lead fields. Their keys work the same way, and a required one must be sent. Types are text (up to 500 characters), long text (up to 5000), number (a JSON number), select (one of its options), url and date (`YYYY-MM-DD`).
+`status` and `receivedAt` are read-only and are refused if sent. The owner can add custom fields in Settings, Lead fields. Their keys work the same way, and a required one must be sent. Types are text (up to 500 characters), long text (up to 5000), number (a JSON number), select (one of its options), url, email (an address of up to 254 characters), yes/no (`true` or `false`) and date (`YYYY-MM-DD`).
 
 A bad body gives `400` with every problem at once, for example `["values.product must be one of: POS, PMS, Other"]`. A key that is not a lead field gives `values.<key> is not a lead field`.
 
 Server code can also post the same body to `{{apiBaseUrl}}/leads` with the same header. That route answers with the whole lead instead of the id, and it does not allow browser calls from other origins.
 
-## 7. Webhook
+## 7. Read testimonials
 
-Postbox calls one URL per organization when a post is published, unpublished, or changed or deleted while it is published. That includes a rename or delete of its category or a tag, and a change of the category slug. Use it to refresh a cache.
+`GET /public/{orgSlug}/testimonials`
+
+| Query | Default | Notes |
+| --- | --- | --- |
+| `page` | `1` | Starts at 1. |
+| `limit` | `10` | From 1 to 50. |
+
+Only published testimonials come back, in the order set in Postbox: newest published first, or an order set by hand. Show them in the order they arrive.
+
+```bash
+curl -H "x-integration-key: $POSTBOX_INTEGRATION_KEY" \
+  "{{apiBaseUrl}}/public/acme-inc/testimonials?limit=6"
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b",
+      "quote": "Setup took an afternoon and our whole team uses it.",
+      "name": "Dana Reyes",
+      "affiliation": "Owner, Acme Cafe",
+      "sourceUrl": "https://www.trustpilot.com/reviews/123",
+      "publishedAt": "2026-12-01T08:00:00.000Z"
+    }
+  ],
+  "meta": { "total": 1, "page": 1, "limit": 6, "lastPage": 1 }
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `quote` | Plain text, up to 500 characters. It can hold line breaks. Render it as text and never as HTML. |
+| `name` | Who said it. Up to 120 characters. |
+| `affiliation` | The line under the name: a role, a company or a publication. Up to 120 characters, or `null`. |
+| `sourceUrl` | Where the quote comes from, an `http` or `https` address, or `null`. Show it as a link that names the site, such as "Read on Trustpilot". |
+
+There is no route for a single testimonial. The list has every field.
+
+## 8. Read a collection
+
+A collection is a content type the organization defines for itself, such as a team, a menu or a list of partners. Its items are entries, and its fields differ from one organization to the next.
+
+`GET /public/{orgSlug}/collections/{key}`
+
+`key` is in Settings, Collections. It is set when the collection is made and never changes, so it is safe to put in code. A key that no collection has gives `404`. A collection with nothing published gives an empty list.
+
+| Query | Default | Notes |
+| --- | --- | --- |
+| `page` | `1` | Starts at 1. |
+| `limit` | `10` | From 1 to 50. |
+
+Only published entries come back, in the order of the collection: newest published first, or an order set by hand. Show them in the order they arrive.
+
+```bash
+curl -H "x-integration-key: $POSTBOX_INTEGRATION_KEY" \
+  "{{apiBaseUrl}}/public/acme-inc/collections/team?limit=50"
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1c",
+      "publishedAt": "2027-01-02T08:00:00.000Z",
+      "updatedAt": "2027-01-02T09:30:00.000Z",
+      "values": {
+        "name": "Dana Reyes",
+        "email": "dana@acme.example",
+        "photo": {
+          "url": "https://media.example.com/dana.jpg",
+          "alt": "Dana at the counter",
+          "width": 1200,
+          "height": 800
+        },
+        "isFounder": true,
+        "bio": null
+      }
+    }
+  ],
+  "meta": { "total": 1, "page": 1, "limit": 50, "lastPage": 1 }
+}
+```
+
+`values` has one key for every field of the collection. An optional field that is empty is `null`, so check for that before you use it.
+
+| Field type | Value |
+| --- | --- |
+| text | A string of up to 500 characters. |
+| long text | A string of up to 5000 characters. It can hold line breaks. |
+| number | A JSON number. |
+| select | A string, one of the options. |
+| url | An `http` or `https` address. |
+| email | An email address. |
+| yes/no | `true` or `false`. |
+| date | `YYYY-MM-DD`. |
+| image | `{ url, alt, width, height }`. `width` and `height` are in pixels, or both `null` for an image whose size is not known. |
+
+Every string is plain text. Render it as text and never as HTML.
+
+There is no route for a single entry. The list has every field.
+
+## 9. Webhook
+
+Postbox calls one URL per organization when a post, a testimonial or a collection entry is published, leaves the website, or changes while it is published. For a post, a change includes a rename or delete of its category or a tag, and a change of the category slug. Use it to refresh a cache.
 
 | `type` | When |
 | --- | --- |
 | `post.published` | A draft was published. |
 | `post.unpublished` | A published post went back to draft, or was deleted. |
 | `post.updated` | A published post changed in a way readers see. |
+| `testimonial.published` | A testimonial went live. |
+| `testimonial.unpublished` | A published testimonial went back to draft, was archived, or was deleted. |
+| `testimonial.updated` | A published testimonial changed in a way readers see, or moved to another place in the list. |
+| `entry.published` | A collection entry went live. |
+| `entry.unpublished` | A published entry went back to draft, was archived, or was deleted. |
+| `entry.updated` | A published entry changed, or moved to another place in its collection. |
+
+**Ignore a `type` you do not handle.** Answer it with a `2xx` and do nothing. Every event goes to the same URL, and new types can be added later. Read `type` before you read the rest of the body: a post event carries `post`, a testimonial event carries `testimonial` in its place, and an entry event carries `collection` and `entry`.
 
 Postbox sends a `POST` with a JSON body and these headers:
 
@@ -289,6 +403,52 @@ X-Blog-Signature: sha256=<hex>
 
 `post` has the fields of a public post except `headings` and `markdown`, plus `status`. `html` still carries the heading ids. For `post.unpublished`, `status` is `draft` and `publishedAt` is `null`.
 
+A testimonial event has the same shape, with `testimonial` in place of `post`:
+
+```json
+{
+  "type": "testimonial.published",
+  "organizationSlug": "acme-inc",
+  "testimonial": {
+    "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b",
+    "status": "published",
+    "quote": "Setup took an afternoon and our whole team uses it.",
+    "name": "Dana Reyes",
+    "affiliation": "Owner, Acme Cafe",
+    "sourceUrl": "https://www.trustpilot.com/reviews/123",
+    "publishedAt": "2026-12-01T08:00:00.000Z"
+  }
+}
+```
+
+`testimonial` has the fields of a public testimonial, plus `status`. For `testimonial.unpublished`, `status` is `archived` when it was archived and `draft` otherwise, and `publishedAt` is `null`.
+
+An entry event names the collection and carries the entry as the public route gives it:
+
+```json
+{
+  "type": "entry.published",
+  "organizationSlug": "acme-inc",
+  "collection": { "key": "team", "name": "Team" },
+  "entry": {
+    "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1c",
+    "publishedAt": "2027-01-02T08:00:00.000Z",
+    "updatedAt": "2027-01-02T09:30:00.000Z",
+    "values": {
+      "name": "Dana Reyes",
+      "email": "dana@acme.example",
+      "photo": null,
+      "isFounder": true,
+      "bio": null
+    }
+  }
+}
+```
+
+For `entry.unpublished`, `publishedAt` is `null`. Use `collection.key` to find the page to refresh, because `name` can change.
+
+An event does not say where the item now stands in its list. After any testimonial or entry event, read the list again.
+
 **Check the signature.** `X-Blog-Signature` is `sha256=` followed by the hex HMAC-SHA256 of the raw request body, keyed with the secret saved with the URL. Compute it over the raw text before parsing, and compare in constant time.
 
 ```ts
@@ -305,7 +465,7 @@ Answer with any `2xx` within 5 seconds. Postbox does not retry a failed delivery
 
 **Register the URL.** An owner or admin who is signed in saves it with `PUT {{apiBaseUrl}}/blog/access/webhook` and a session cookie. The body is `{ "url": "https://acme.example/api/postbox/revalidate", "secret": "<a long random string>" }`. `{ "url": null }` removes it.
 
-## 8. Next.js App Router example
+## 10. Next.js App Router example
 
 These examples are for Next.js 15. In Next.js 14, `params` and `searchParams` are plain objects, not promises.
 
@@ -367,10 +527,23 @@ export async function POST(request: Request) {
     return new Response('Invalid signature', { status: 401 });
   }
 
-  const { post } = JSON.parse(rawBody) as { post: { slug: string } };
-  revalidatePath('/blog');
-  revalidatePath(`/blog/${post.slug}`);
-  return Response.json({ revalidated: true });
+  const event = JSON.parse(rawBody) as {
+    type: string;
+    post?: { slug: string };
+    collection?: { key: string };
+  };
+  if (event.type.startsWith('post.') && event.post) {
+    revalidatePath('/blog');
+    revalidatePath(`/blog/${event.post.slug}`);
+  } else if (event.type.startsWith('testimonial.')) {
+    // The page that shows the testimonials.
+    revalidatePath('/');
+  } else if (event.type.startsWith('entry.') && event.collection?.key === 'team') {
+    // The page that shows this collection.
+    revalidatePath('/team');
+  }
+  // Any other type is one this site does not handle. It still gets a 200.
+  return Response.json({ received: true });
 }
 ```
 

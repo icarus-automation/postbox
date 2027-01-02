@@ -68,6 +68,20 @@ export function quickReference({ apiBaseUrl, slug }: Connection): ReferenceItem[
       ),
     },
     {
+      id: 'list-testimonials',
+      title: 'List testimonials',
+      description:
+        'Published testimonials, in the order set on the Testimonials page. limit runs from 1 to 50 and defaults to 10. quote is plain text, so render it as text.',
+      example: [`curl ${keyHeader} \\`, `  "${site}/testimonials?limit=6"`].join('\n'),
+    },
+    {
+      id: 'read-collection',
+      title: 'Read a collection',
+      description:
+        'Published entries of one collection, by its key from Settings, in its own order. limit runs from 1 to 50 and defaults to 10. Each entry has id, publishedAt, updatedAt and values by field key. An image is { url, alt, width, height }, and an empty field is null.',
+      example: [`curl ${keyHeader} \\`, `  "${site}/collections/team?limit=50"`].join('\n'),
+    },
+    {
       id: 'submit-lead',
       title: 'Submit a lead',
       description:
@@ -91,7 +105,7 @@ export function quickReference({ apiBaseUrl, slug }: Connection): ReferenceItem[
       id: 'webhook-payload',
       title: 'Webhook payload',
       description:
-        'Sent when a post is published, unpublished, changed or deleted. type is post.published, post.unpublished or post.updated, and deleting a published post sends post.unpublished. post has the fields of a post from the API, plus status.',
+        'Sent when a post is published, unpublished, changed or deleted. type is post.published, post.unpublished or post.updated, and deleting a published post sends post.unpublished. post has the fields of a post from the API, plus status. Testimonials send testimonial.published, testimonial.unpublished and testimonial.updated to the same URL, with testimonial in place of post. Collections send entry.published, entry.unpublished and entry.updated, with collection (its key and name) and entry. Ignore any type you do not handle.',
       example: [
         '{',
         '  "type": "post.published",',

@@ -17,10 +17,12 @@ import { Route as CreateOrganizationRouteImport } from './routes/create-organiza
 import { Route as AppBlogRouteRouteImport } from './routes/_app/blog/route'
 import { Route as AppDevelopersRouteImport } from './routes/_app/developers'
 import { Route as AppLeadsRouteRouteImport } from './routes/_app/leads/route'
+import { Route as AppTestimonialsRouteImport } from './routes/_app/testimonials'
 import { Route as GuestLoginRouteImport } from './routes/_guest/login'
 import { Route as GuestSignUpRouteImport } from './routes/_guest/sign-up'
 import { Route as AppBlogIndexRouteImport } from './routes/_app/blog/index'
 import { Route as AppBlogIdRouteImport } from './routes/_app/blog/$id'
+import { Route as AppCollectionsKeyRouteImport } from './routes/_app/collections/$key'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads/index'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads/$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
@@ -30,6 +32,8 @@ import { Route as AppSettingsIntegrationKeyRouteImport } from './routes/_app/set
 import { Route as AppSettingsLeadFieldsRouteImport } from './routes/_app/settings/lead-fields'
 import { Route as AppSettingsOrganizationRouteImport } from './routes/_app/settings/organization'
 import { Route as AppSettingsTagsRouteImport } from './routes/_app/settings/tags'
+import { Route as AppSettingsCollectionsIndexRouteImport } from './routes/_app/settings/collections/index'
+import { Route as AppSettingsCollectionsKeyRouteImport } from './routes/_app/settings/collections/$key'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -69,6 +73,11 @@ const AppLeadsRouteRoute = AppLeadsRouteRouteImport.update({
   path: '/leads',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTestimonialsRoute = AppTestimonialsRouteImport.update({
+  id: '/testimonials',
+  path: '/testimonials',
+  getParentRoute: () => AppRoute,
+} as any)
 const GuestLoginRoute = GuestLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -88,6 +97,11 @@ const AppBlogIdRoute = AppBlogIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => AppBlogRouteRoute,
+} as any)
+const AppCollectionsKeyRoute = AppCollectionsKeyRouteImport.update({
+  id: '/collections/$key',
+  path: '/collections/$key',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppLeadsIndexRoute = AppLeadsIndexRouteImport.update({
   id: '/',
@@ -135,6 +149,18 @@ const AppSettingsTagsRoute = AppSettingsTagsRouteImport.update({
   path: '/settings/tags',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsCollectionsIndexRoute =
+  AppSettingsCollectionsIndexRouteImport.update({
+    id: '/settings/collections/',
+    path: '/settings/collections/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsCollectionsKeyRoute =
+  AppSettingsCollectionsKeyRouteImport.update({
+    id: '/settings/collections/$key',
+    path: '/settings/collections/$key',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -143,9 +169,11 @@ export interface FileRoutesByFullPath {
   '/blog': typeof AppBlogRouteRouteWithChildren
   '/leads': typeof AppLeadsRouteRouteWithChildren
   '/developers': typeof AppDevelopersRoute
+  '/testimonials': typeof AppTestimonialsRoute
   '/login': typeof GuestLoginRoute
   '/sign-up': typeof GuestSignUpRoute
   '/blog/$id': typeof AppBlogIdRoute
+  '/collections/$key': typeof AppCollectionsKeyRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/settings/api-keys': typeof AppSettingsApiKeysRoute
   '/settings/categories': typeof AppSettingsCategoriesRoute
@@ -156,15 +184,19 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof AppBlogIndexRoute
   '/leads/': typeof AppLeadsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/settings/collections/$key': typeof AppSettingsCollectionsKeyRoute
+  '/settings/collections/': typeof AppSettingsCollectionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/create-organization': typeof CreateOrganizationRoute
   '/developers': typeof AppDevelopersRoute
+  '/testimonials': typeof AppTestimonialsRoute
   '/login': typeof GuestLoginRoute
   '/sign-up': typeof GuestSignUpRoute
   '/blog/$id': typeof AppBlogIdRoute
+  '/collections/$key': typeof AppCollectionsKeyRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/settings/api-keys': typeof AppSettingsApiKeysRoute
   '/settings/categories': typeof AppSettingsCategoriesRoute
@@ -175,6 +207,8 @@ export interface FileRoutesByTo {
   '/blog': typeof AppBlogIndexRoute
   '/leads': typeof AppLeadsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/settings/collections/$key': typeof AppSettingsCollectionsKeyRoute
+  '/settings/collections': typeof AppSettingsCollectionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -186,9 +220,11 @@ export interface FileRoutesById {
   '/_app/blog': typeof AppBlogRouteRouteWithChildren
   '/_app/leads': typeof AppLeadsRouteRouteWithChildren
   '/_app/developers': typeof AppDevelopersRoute
+  '/_app/testimonials': typeof AppTestimonialsRoute
   '/_guest/login': typeof GuestLoginRoute
   '/_guest/sign-up': typeof GuestSignUpRoute
   '/_app/blog/$id': typeof AppBlogIdRoute
+  '/_app/collections/$key': typeof AppCollectionsKeyRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/settings/api-keys': typeof AppSettingsApiKeysRoute
   '/_app/settings/categories': typeof AppSettingsCategoriesRoute
@@ -199,6 +235,8 @@ export interface FileRoutesById {
   '/_app/blog/': typeof AppBlogIndexRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/settings/collections/$key': typeof AppSettingsCollectionsKeyRoute
+  '/_app/settings/collections/': typeof AppSettingsCollectionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -209,9 +247,11 @@ export interface FileRouteTypes {
     | '/blog'
     | '/leads'
     | '/developers'
+    | '/testimonials'
     | '/login'
     | '/sign-up'
     | '/blog/$id'
+    | '/collections/$key'
     | '/leads/$id'
     | '/settings/api-keys'
     | '/settings/categories'
@@ -222,15 +262,19 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/leads/'
     | '/settings/'
+    | '/settings/collections/$key'
+    | '/settings/collections/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$'
     | '/create-organization'
     | '/developers'
+    | '/testimonials'
     | '/login'
     | '/sign-up'
     | '/blog/$id'
+    | '/collections/$key'
     | '/leads/$id'
     | '/settings/api-keys'
     | '/settings/categories'
@@ -241,6 +285,8 @@ export interface FileRouteTypes {
     | '/blog'
     | '/leads'
     | '/settings'
+    | '/settings/collections/$key'
+    | '/settings/collections'
   id:
     | '__root__'
     | '/'
@@ -251,9 +297,11 @@ export interface FileRouteTypes {
     | '/_app/blog'
     | '/_app/leads'
     | '/_app/developers'
+    | '/_app/testimonials'
     | '/_guest/login'
     | '/_guest/sign-up'
     | '/_app/blog/$id'
+    | '/_app/collections/$key'
     | '/_app/leads/$id'
     | '/_app/settings/api-keys'
     | '/_app/settings/categories'
@@ -264,6 +312,8 @@ export interface FileRouteTypes {
     | '/_app/blog/'
     | '/_app/leads/'
     | '/_app/settings/'
+    | '/_app/settings/collections/$key'
+    | '/_app/settings/collections/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -332,6 +382,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLeadsRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/testimonials': {
+      id: '/_app/testimonials'
+      path: '/testimonials'
+      fullPath: '/testimonials'
+      preLoaderRoute: typeof AppTestimonialsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_guest/login': {
       id: '/_guest/login'
       path: '/login'
@@ -359,6 +416,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/$id'
       preLoaderRoute: typeof AppBlogIdRouteImport
       parentRoute: typeof AppBlogRouteRoute
+    }
+    '/_app/collections/$key': {
+      id: '/_app/collections/$key'
+      path: '/collections/$key'
+      fullPath: '/collections/$key'
+      preLoaderRoute: typeof AppCollectionsKeyRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/leads/': {
       id: '/_app/leads/'
@@ -423,6 +487,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTagsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/collections/': {
+      id: '/_app/settings/collections/'
+      path: '/settings/collections'
+      fullPath: '/settings/collections/'
+      preLoaderRoute: typeof AppSettingsCollectionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/collections/$key': {
+      id: '/_app/settings/collections/$key'
+      path: '/settings/collections/$key'
+      fullPath: '/settings/collections/$key'
+      preLoaderRoute: typeof AppSettingsCollectionsKeyRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -458,6 +536,8 @@ interface AppRouteChildren {
   AppBlogRouteRoute: typeof AppBlogRouteRouteWithChildren
   AppLeadsRouteRoute: typeof AppLeadsRouteRouteWithChildren
   AppDevelopersRoute: typeof AppDevelopersRoute
+  AppTestimonialsRoute: typeof AppTestimonialsRoute
+  AppCollectionsKeyRoute: typeof AppCollectionsKeyRoute
   AppSettingsApiKeysRoute: typeof AppSettingsApiKeysRoute
   AppSettingsCategoriesRoute: typeof AppSettingsCategoriesRoute
   AppSettingsIntegrationKeyRoute: typeof AppSettingsIntegrationKeyRoute
@@ -465,12 +545,16 @@ interface AppRouteChildren {
   AppSettingsOrganizationRoute: typeof AppSettingsOrganizationRoute
   AppSettingsTagsRoute: typeof AppSettingsTagsRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppSettingsCollectionsKeyRoute: typeof AppSettingsCollectionsKeyRoute
+  AppSettingsCollectionsIndexRoute: typeof AppSettingsCollectionsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppBlogRouteRoute: AppBlogRouteRouteWithChildren,
   AppLeadsRouteRoute: AppLeadsRouteRouteWithChildren,
   AppDevelopersRoute: AppDevelopersRoute,
+  AppTestimonialsRoute: AppTestimonialsRoute,
+  AppCollectionsKeyRoute: AppCollectionsKeyRoute,
   AppSettingsApiKeysRoute: AppSettingsApiKeysRoute,
   AppSettingsCategoriesRoute: AppSettingsCategoriesRoute,
   AppSettingsIntegrationKeyRoute: AppSettingsIntegrationKeyRoute,
@@ -478,6 +562,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsOrganizationRoute: AppSettingsOrganizationRoute,
   AppSettingsTagsRoute: AppSettingsTagsRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppSettingsCollectionsKeyRoute: AppSettingsCollectionsKeyRoute,
+  AppSettingsCollectionsIndexRoute: AppSettingsCollectionsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
